@@ -5,6 +5,7 @@
 ;   makensis /DSRC="D:\path\to\GameFolder" ^
 ;            /DAPP_NAME="Dash!Dash" ^
 ;            /DAPP_VERSION="1.0.0" ^
+;            /DICON="packaging\icons\dash-dash.ico" ^
 ;            /DOUTFILE="D:\out\Dash!Dash-Setup-1.0.0.exe" ^
 ;            packaging\windows-installer.nsi
 ;
@@ -44,6 +45,15 @@ RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 SetCompressorDictSize 64
 BrandingText "${APP_NAME} 安装程序"
+
+; 自定义图标（可选）：/DICON="path\to\app.ico"
+; 同一个 ico 同时用于安装程序本体、卸载程序和向导左上角
+!ifdef ICON
+  Icon "${ICON}"
+  UninstallIcon "${ICON}"
+  !define MUI_ICON "${ICON}"
+  !define MUI_UNICON "${ICON}"
+!endif
 
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
