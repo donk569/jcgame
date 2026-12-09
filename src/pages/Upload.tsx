@@ -45,6 +45,8 @@ const initial = {
   build: null as Picked | null,
   /** 超过 50 MB 的包走外部直链（GitHub Releases / 对象存储），与 build 二选一 */
   downloadUrl: '',
+  /** 安装程序是否创建桌面快捷方式（详情页据此提示「选择安装位置，安装后从桌面启动」） */
+  desktopShortcut: true,
   platforms: ['Windows'] as string[],
   version: '0.1.0',
   changelog: '',
@@ -139,6 +141,7 @@ export default function Upload() {
             ? { name: game.download.fileName || '已上传安装包', size: game.download.bytes, url: game.download.storagePath }
             : null,
           downloadUrl: game.download && !game.download.storagePath ? (game.download.file ?? '') : '',
+          desktopShortcut: game.download?.desktopShortcut ?? true,
           platforms: game.runMode === 'download' ? (game.platforms.length ? game.platforms : ['Windows']) : ['Windows'],
           version: game.version,
           changelog: '',
@@ -307,6 +310,7 @@ export default function Upload() {
           file: '',
           fileName: packageFile.name,
           storagePath,
+          desktopShortcut: form.desktopShortcut,
           requirements: [],
         };
       } else if (externalUrl && isValidDownloadUrl(externalUrl)) {
@@ -317,6 +321,7 @@ export default function Upload() {
           bytes: 0,
           file: externalUrl,
           fileName: fileNameFromUrl(externalUrl),
+          desktopShortcut: form.desktopShortcut,
           requirements: [],
         };
       } else if (isEdit && editGame?.download) {
@@ -854,6 +859,16 @@ export default function Upload() {
                             placeholder="https://github.com/you/repo/releases/download/v1.0.0/Dash.zip"
                           />
                         </Field>
+
+                        <label className="flex items-center gap-2 text-[12.5px] text-bone-dim">
+                          <input
+                            type="checkbox"
+                            className="h-3.5 w-3.5 accent-[var(--color-brand)]"
+                            checked={form.desktopShortcut}
+                            onChange={(e) => set('desktopShortcut', e.target.checked)}
+                          />
+                          安装程序会在桌面创建快捷方式
+                        </label>
                       </>
                     )}
 
