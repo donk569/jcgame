@@ -43,10 +43,32 @@ const initial = {
   engineOther: '',
   launchUrl: '',
   build: null as Picked | null,
+  /** 超过 50 MB 的包走外部直链（GitHub Releases / 对象存储），与 build 二选一 */
+  downloadUrl: '',
   platforms: ['Windows'] as string[],
   version: '0.1.0',
   changelog: '',
 };
+
+/** 外部下载直链：只接受 http/https，且必须带路径（防止填成站点首页） */
+function isValidDownloadUrl(raw: string): boolean {
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
+    return url.pathname.replace(/\/+$/, '').length > 1;
+  } catch {
+    return false;
+  }
+}
+
+function fileNameFromUrl(raw: string): string {
+  try {
+    const name = decodeURIComponent(new URL(raw).pathname.split('/').filter(Boolean).pop() ?? '');
+    return name || '安装包';
+  } catch {
+    return '安装包';
+  }
+}
 
 export default function Upload() {
   const toast = useToast();
@@ -116,6 +138,7 @@ export default function Upload() {
           build: game.download?.storagePath
             ? { name: game.download.fileName || '已上传安装包', size: game.download.bytes, url: game.download.storagePath }
             : null,
+          downloadUrl: game.download && !game.download.storagePath ? (game.download.file ?? '') : '',
           platforms: game.runMode === 'download' ? (game.platforms.length ? game.platforms : ['Windows']) : ['Windows'],
           version: game.version,
           changelog: '',
@@ -164,8 +187,14 @@ export default function Upload() {
       if (form.runMode === 'web') {
         if (!getGameLaunchUrl(form.launchUrl.trim(), window.location.origin)) e.launchUrl = '填写可嵌入的独立 HTTPS 运行地址';
       } else {
-        if (!form.build?.file && !form.build?.url) e.build = '请选择安装包或压缩包';
-        else if (form.build.file && !/\.(zip|7z|exe|msi|dmg|tar\.gz)$/i.test(form.build.name)) e.build = '不支持这个文件格式';
+        const external = form.downloadUrl.trim();
+        if (!form.build?.file && !form.build?.url && !external) {
+          e.build = '请选择安装包，或粘贴外部下载地址';
+        } else if (!form.build?.file && external && !isValidDownloadUrl(external)) {
+          e.downloadUrl = '请填写 http/https 开头的直链地址';
+        } else if (form.build?.file && !/\.(zip|7z|exe|msi|dmg|tar\.gz)$/i.test(form.build.name)) {
+          e.build = '不支持这个文件格式';
+        }
         if (form.platforms.length !== 1) e.platforms = '每个安装包需要对应一个平台';
       }
       if (!form.version.trim()) e.version = '填一个版本号，例如 1.0.0';
@@ -203,8 +232,14 @@ export default function Upload() {
       if (form.runMode === 'web') {
         if (!getGameLaunchUrl(form.launchUrl.trim(), window.location.origin)) e.launchUrl = '填写可嵌入的独立 HTTPS 运行地址';
       } else {
-        if (!form.build?.file && !form.build?.url) e.build = '请选择安装包或压缩包';
-        else if (form.build.file && !/\.(zip|7z|exe|msi|dmg|tar\.gz)$/i.test(form.build.name)) e.build = '不支持这个文件格式';
+        const external = form.downloadUrl.trim();
+        if (!form.build?.file && !form.build?.url && !external) {
+          e.build = '请选择安装包，或粘贴外部下载地址';
+        } else if (!form.build?.file && external && !isValidDownloadUrl(external)) {
+          e.downloadUrl = '请填写 http/https 开头的直链地址';
+        } else if (form.build?.file && !/\.(zip|7z|exe|msi|dmg|tar\.gz)$/i.test(form.build.name)) {
+          e.build = '不支持这个文件格式';
+        }
         if (form.platforms.length !== 1) e.platforms = '每个安装包需要对应一个平台';
       }
       if (!form.version.trim()) e.version = '填一个版本号，例如 1.0.0';
@@ -260,6 +295,7 @@ export default function Upload() {
       const cover = await uploadImage(form.cover);
       if (!cover) throw new Error('请重新选择封面');
       const shots = (await Promise.all(form.shots.map(uploadImage))).filter((url): url is string => Boolean(url));
+      const externalUrl = form.runMode === 'download' ? form.downloadUrl.trim() : '';
       let download: DownloadBuild | undefined;
       if (packageFile && ownerId) {
         const storagePath = uploadedPackages.current.get(packageFile) ?? await uploadDesktopBuild(ownerId, packageFile);
@@ -271,6 +307,16 @@ export default function Upload() {
           file: '',
           fileName: packageFile.name,
           storagePath,
+          requirements: [],
+        };
+      } else if (externalUrl && isValidDownloadUrl(externalUrl)) {
+        // 大包走外部直链：不占 storage 配额，也不受单文件上限约束
+        download = {
+          platform: form.platforms[0] as DownloadBuild['platform'],
+          arch: '',
+          bytes: 0,
+          file: externalUrl,
+          fileName: fileNameFromUrl(externalUrl),
           requirements: [],
         };
       } else if (isEdit && editGame?.download) {
@@ -349,7 +395,7 @@ export default function Upload() {
       { label: '封面', done: Boolean(form.cover) },
       { label: '至少一张截图', done: form.shots.length > 0 },
       { label: '引擎信息', done: Boolean(effectiveEngine) },
-      { label: '运行地址或安装包', done: form.runMode === 'web' ? Boolean(form.launchUrl.trim()) : Boolean(form.build?.file || form.build?.url) },
+      { label: '运行地址或安装包', done: form.runMode === 'web' ? Boolean(form.launchUrl.trim()) : Boolean(form.build?.file || form.build?.url || form.downloadUrl.trim()) },
       { label: '版本与更新说明', done: Boolean(form.version && form.changelog.trim()) },
     ],
     [form, effectiveEngine],
@@ -790,6 +836,24 @@ export default function Upload() {
                             onClear={() => set('build', null)}
                           />
                         </Field>
+
+                        <Field
+                          label="或粘贴外部下载地址"
+                          error={errors.downloadUrl}
+                          hint="超过 50 MB 的包可以传到 GitHub Releases、对象存储或自己的 CDN，把直链贴在这里。上面选了文件就用文件，只想用外链时把文件留空。"
+                          htmlFor="game-download-url"
+                        >
+                          <input
+                            id="game-download-url"
+                            className="input"
+                            type="url"
+                            inputMode="url"
+                            value={form.downloadUrl}
+                            onChange={(e) => set('downloadUrl', e.target.value)}
+                            aria-invalid={Boolean(errors.downloadUrl)}
+                            placeholder="https://github.com/you/repo/releases/download/v1.0.0/Dash.zip"
+                          />
+                        </Field>
                       </>
                     )}
 
@@ -841,7 +905,11 @@ export default function Upload() {
                       {[
                         ['开发者', form.developer || '—'],
                         ['版本', form.version || '—'],
-                        ['构建产物', form.build ? `${form.build.name}（${formatBytes(form.build.size)}）` : '未上传'],
+                        ['构建产物', form.build
+                          ? `${form.build.name}（${formatBytes(form.build.size)}）`
+                          : form.downloadUrl.trim()
+                            ? `外部直链（${fileNameFromUrl(form.downloadUrl.trim())}）`
+                            : '未上传'],
                         ['网页运行地址', form.runMode === 'web' ? form.launchUrl || '—' : '不适用'],
                         ['支持平台', form.runMode === 'web' ? 'Web' : form.platforms.join(' / ') || '—'],
                         ['截图', `${form.shots.length} 张`],
