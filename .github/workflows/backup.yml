@@ -51,7 +51,7 @@ jobs:
           fi
 
       - name: 上传备份
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: supabase-backup-${{ github.run_id }}
           path: backup/
