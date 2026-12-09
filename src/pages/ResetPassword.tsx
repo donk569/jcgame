@@ -124,6 +124,11 @@ export default function ResetPassword() {
             <button className="btn btn-primary" type="submit" disabled={busy}>
               {busy ? '处理中…' : recoveryUserId ? '更新密码' : sent ? '重新发送邮件' : '发送重置邮件'}
             </button>
+            {!recoveryUserId && (
+              <p className="text-[11.5px] leading-relaxed text-muted-dim">
+                本站暂未接入独立发件服务，非团队成员邮箱可能收不到这封邮件。可以改用 GitHub 登录，或联系站长帮你重置。
+              </p>
+            )}
           </form>
         )}
         <Link to="/login" className="link-underline mt-7 inline-block text-[13px] text-bone-dim">返回登录</Link>

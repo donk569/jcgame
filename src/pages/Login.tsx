@@ -145,6 +145,9 @@ export default function Login() {
                 className="btn btn-ghost h-[42px] w-full justify-center gap-2">
                 <GithubLogo size={16} weight="fill" /> 用 GitHub 登录
               </button>
+              <p className="text-[11.5px] leading-relaxed text-muted-dim">
+                收不到密码重置邮件？本站尚未接入独立发件服务，请改用 GitHub 登录，或联系站长帮你重置。
+              </p>
             </>
           )}
         </form>
