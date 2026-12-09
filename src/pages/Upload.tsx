@@ -9,7 +9,6 @@ import {
   Info,
   Plus,
   Trash,
-  VideoCamera,
 } from '@phosphor-icons/react';
 import { useToast } from '@/components/Toast';
 import { useAppStore } from '@/store/AppStore';
@@ -37,7 +36,6 @@ const initial = {
   tags: [] as string[],
   cover: null as Picked | null,
   shots: [] as Picked[],
-  video: '',
   runMode: 'web' as 'web' | 'download',
   engine: '',
   engineOther: '',
@@ -132,7 +130,6 @@ export default function Upload() {
           tags: game.tags,
           cover: game.cover ? { name: '封面', size: 0, url: game.cover } : null,
           shots: (game.shots ?? []).map((url, i) => ({ name: `截图 ${i + 1}`, size: 0, url })),
-          video: '',
           runMode: game.runMode,
           engine: known ? game.engine : '其它引擎',
           engineOther: known ? '' : game.engine,
@@ -685,23 +682,6 @@ export default function Upload() {
                             />
                           </label>
                         )}
-                      </div>
-                    </Field>
-
-                    <Field
-                      label="预告片链接"
-                      hint="Bilibili / YouTube 都行，选填。详情页会单独开一个视频区域。"
-                      htmlFor="video"
-                    >
-                      <div className="flex items-center gap-2">
-                        <VideoCamera size={16} className="shrink-0 text-muted" />
-                        <input
-                          id="video"
-                          className="input"
-                          value={form.video}
-                          onChange={(e) => set('video', e.target.value)}
-                          placeholder="https://www.bilibili.com/video/..."
-                        />
                       </div>
                     </Field>
                   </div>
