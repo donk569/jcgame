@@ -1,0 +1,59 @@
+name: 数据库每日备份
+
+# Supabase 免费计划没有自动备份。这里每天用 secret key 调 REST 把关键表导出成
+# JSON，作为 GitHub Actions artifact 保存 90 天——误删数据时能从这里捞回来。
+#
+# 需要仓库 Secret：SUPABASE_SECRET_KEY（sb_secret_...），只读导出用。
+on:
+  schedule:
+    # UTC 18:43 = 北京时间 02:43，避开保活任务
+    - cron: '43 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 导出各表
+        env:
+          SUPABASE_URL: https://hvnfewrdzvhpazfwducc.supabase.co
+          SUPABASE_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_KEY:-}" ]; then
+            echo "::error::缺少 SUPABASE_SECRET_KEY，请在仓库 Settings → Secrets and variables → Actions 里添加"
+            exit 1
+          fi
+
+          mkdir -p backup
+          stamp=$(date -u +%Y%m%d-%H%M%SZ)
+          echo "{\"project\":\"hvnfewrdzvhpazfwducc\",\"exported_at\":\"$stamp\"}" > backup/manifest.json
+
+          for table in games creators comments profiles user_games follows drafts game_reports; do
+            code=$(curl -sS -o "backup/$table.json" -w '%{http_code}' --max-time 60 \
+              "$SUPABASE_URL/rest/v1/$table?select=*" \
+              -H "apikey: $SUPABASE_KEY" -H "Authorization: Bearer $SUPABASE_KEY")
+            if [ "$code" != "200" ]; then
+              echo "::error::$table 导出失败（HTTP $code）"
+              exit 1
+            fi
+            echo "$table: $(jq 'length' "backup/$table.json") 行，$(wc -c < "backup/$table.json") 字节"
+          done
+
+          # 空库导出也可能是合法的，但 games 为空多半是出了问题，留个提示
+          games=$(jq 'length' backup/games.json)
+          if [ "$games" -eq 0 ]; then
+            echo "::warning::games 表导出 0 行，确认是否符合预期"
+          fi
+
+      - name: 上传备份
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-backup-${{ github.run_id }}
+          path: backup/
+          retention-days: 90
+          if-no-files-found: error
