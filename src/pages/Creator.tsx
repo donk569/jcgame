@@ -9,22 +9,53 @@ import { formatCount } from '@/lib/format';
 import { useCreator, useGamesByCreator } from '@/hooks/useData';
 import NotFound from './NotFound';
 
+function safeExternalUrl(raw?: string): string | null {
+  const value = raw?.trim();
+  if (!value || value === '#') return null;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function Creator() {
   const { handle } = useParams();
-  const creator = useCreator(handle);
+  const foundCreator = useCreator(handle);
   const toast = useToast();
   const store = useAppStore();
   const following = handle ? store.isFollowing(handle) : false;
   const [tab, setTab] = useState<'works' | 'about'>('works');
 
+  const isSelf = Boolean(handle && handle === store.user?.handle);
+  const creator = foundCreator ?? (isSelf && store.user
+    ? {
+        handle: store.user.handle,
+        name: store.profile?.name || store.user.name,
+        bio: store.profile?.bio || '',
+        followers: 0,
+        since: '',
+        location: '',
+        links: [],
+        accent: 'var(--color-brand)',
+      }
+    : undefined);
+
   const works = useGamesByCreator(creator?.handle);
   if (!creator) return <NotFound />;
 
   // 当前用户在资料页改过的内容，公开主页跟着变
-  const isSelf = creator.handle === store.user?.handle;
   const shown = isSelf && store.profile
-    ? { ...creator, name: store.profile.name, bio: store.profile.bio }
+    ? { ...creator, name: store.profile.name || creator.name, bio: store.profile.bio }
     : creator;
+  const selfSite = isSelf ? safeExternalUrl(store.profile?.site) : null;
+  const externalLinks = [
+    ...creator.links
+      .map((l) => ({ label: l.label, href: safeExternalUrl(l.url) }))
+      .filter((l): l is { label: string; href: string } => Boolean(l.href)),
+    ...(selfSite ? [{ label: '个人站', href: selfSite }] : []),
+  ].filter((item, index, arr) => arr.findIndex((other) => other.href === item.href) === index);
   const totalPlays = works.reduce((s, g) => s + g.plays, 0);
 
   return (
@@ -61,15 +92,17 @@ export default function Creator() {
                   '关注'
                 )}
               </motion.button>
-              {creator.links.map((l) => (
-                <button
-                  key={l.label}
-                  onClick={() => toast.push(`演示环境：${l.label} 链接未接入`)}
+              {externalLinks.map((l) => (
+                <a
+                  key={l.label + l.href}
+                  href={l.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="btn btn-ghost btn-sm"
                 >
                   {l.label}
                   <ArrowUpRight size={12} weight="bold" />
-                </button>
+                </a>
               ))}
             </div>
           </div>

@@ -276,6 +276,22 @@ export function SiteHeader() {
               <Link to="/upload" className="btn btn-primary btn-block mt-8">
                 发布我的游戏
               </Link>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                {user ? (
+                  <Link to="/me" className="btn btn-ghost btn-block">
+                    我的工作台（{user.name}）
+                  </Link>
+                ) : (
+                  <>
+                    <Link to="/login" className="btn btn-ghost flex-1 justify-center">
+                      登录
+                    </Link>
+                    <Link to="/register" className="btn btn-ghost flex-1 justify-center">
+                      注册
+                    </Link>
+                  </>
+                )}
+              </div>
             </nav>
           </motion.div>
         )}

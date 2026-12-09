@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from '@phosphor-icons/react';
+import { HAS_BACKEND } from '@/api/supabase';
 import { Logo } from './Logo';
 
 const cols = [
@@ -15,16 +16,16 @@ const cols = [
     title: '开发者',
     links: [
       { label: '发布游戏', to: '/upload' },
-      { label: '上传规范', to: '/upload' },
-      { label: '隔离运行说明', to: '/upload' },
+      { label: '我的工作台', to: '/me' },
+      { label: '运行与打包说明', to: '/#run-modes' },
     ],
   },
   {
-    title: '关于',
+    title: '发现',
     links: [
-      { label: '平台理念', to: '/' },
-      { label: '社区准则', to: '/' },
-      { label: '联系', to: '/' },
+      { label: '按分类浏览', to: '/#categories' },
+      { label: '开发者流程', to: '/#for-devs' },
+      { label: '最受欢迎', to: '/explore?sort=hot' },
     ],
   },
 ];
@@ -72,7 +73,7 @@ export function SiteFooter() {
           </div>
 
           <div className="relative mt-12 flex flex-col gap-2 border-t border-line-soft pt-6 text-[12px] text-muted-dim sm:flex-row sm:items-center sm:justify-between">
-            <span>© 2026 JCGame · 演示版本，数据与下载均为模拟</span>
+            <span>© 2026 JCGame · {HAS_BACKEND ? '开放式独立游戏发布平台' : '开放式独立游戏平台（本地预览）'}</span>
             <span className="mono">游戏版权归各自开发者所有</span>
           </div>
         </div>

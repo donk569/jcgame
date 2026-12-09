@@ -47,7 +47,9 @@ export default function Home() {
 function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<typeof useRemoteData>['creators'] }) {
   const byNew = [...games].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const featured = games[0];
-  const hot = [8, 3, 6, 7, 10, 1].map((index) => games[index]).filter(Boolean);
+  const hot = [...games].sort((a, b) => b.plays - a.plays).slice(0, 6);
+  const engineCount = new Set(games.map((g) => g.engine).filter(Boolean)).size;
+  const creatorCount = Math.max(creators.length, new Set(games.map((g) => g.studio.handle).filter(Boolean)).size);
   const reduce = useReducedMotion();
   const heroRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -112,7 +114,7 @@ function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<
               <div className="inline-flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-teal" />
                 <span className="text-[12px] text-bone-dim">
-                  本周新增 34 款游戏，12 种引擎
+                  已收录 {games.length} 款作品，{engineCount} 种引擎
                 </span>
               </div>
 
@@ -142,9 +144,9 @@ function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<
 
               <dl className="mt-10 flex flex-wrap gap-x-10 gap-y-4">
                 {[
-                  ['1,284', '款已上架'],
-                  ['416', '位开发者'],
-                  ['12', '种引擎与运行时'],
+                  [formatCount(games.length), '款已上架'],
+                  [formatCount(creatorCount), '位开发者'],
+                  [String(engineCount), '种引擎与运行时'],
                 ].map(([n, label]) => (
                   <div key={label}>
                     <dt className="mono text-[19px] leading-none text-bone">{n}</dt>
@@ -210,16 +212,19 @@ function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<
         <div className="flex items-center gap-4 overflow-x-auto border-y border-line-soft py-3.5 no-scrollbar">
           <span className="mono shrink-0 text-muted-dim">支持的引擎</span>
           <div className="flex shrink-0 items-center gap-1.5">
-            {engines.map((e) => (
-              <Link
-                key={e.name}
-                to={`/explore?engine=${encodeURIComponent(e.name)}`}
-                className="chip"
-              >
-                {e.name}
-                <span className="mono text-muted-dim">{e.count}</span>
-              </Link>
-            ))}
+            {engines.map((e) => {
+              const count = games.filter((g) => g.engine === e.name).length;
+              return (
+                <Link
+                  key={e.name}
+                  to={`/explore?engine=${encodeURIComponent(e.name)}`}
+                  className="chip"
+                >
+                  {e.name}
+                  <span className="mono text-muted-dim">{count}</span>
+                </Link>
+              );
+            })}
           </div>
           <span className="mono ml-auto hidden shrink-0 text-muted-dim md:block">
             不限制构建格式
@@ -326,17 +331,19 @@ function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<
       </section>
 
       {/* ================= 分类：有色瓷砖 ================= */}
-      <section className="wrap mt-16 md:mt-24">
+      <section id="categories" className="wrap mt-16 md:mt-24">
         <Reveal>
           <div className="shell shell-tint-teal noise">
             <div className="relative">
               <SectionHead
                 title="按分类找"
                 note="九个入口，每个后面是一批同类的作品"
-                action={<TextLink to="/explore">全部 1,284 款</TextLink>}
+                action={<TextLink to="/explore">全部 {games.length} 款</TextLink>}
               />
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-                {categories.map((c, i) => (
+                {categories.map((c, i) => {
+                  const count = games.filter((g) => g.categories.includes(c.name)).length;
+                  return (
                   <Link
                     key={c.slug}
                     to={`/explore?category=${encodeURIComponent(c.name)}`}
@@ -364,10 +371,11 @@ function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<
                       />
                     </div>
                     <div className="relative mt-8">
-                      <span className="mono text-[11px] text-bone-dim/60">{c.count} 款</span>
+                      <span className="mono text-[11px] text-bone-dim/60">{count} 款</span>
                     </div>
                   </Link>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -399,7 +407,7 @@ function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<
       </section>
 
       {/* ================= 两种运行方式 ================= */}
-      <section className="wrap mt-16 md:mt-24">
+      <section id="run-modes" className="wrap mt-16 md:mt-24">
         <SectionHead
           title="两种发布方式，各走各的路"
           note="统一的是发布信息规范，不是构建产物格式"
@@ -427,7 +435,7 @@ function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<
       </section>
 
       {/* ================= 开发者：纸色反色带 ================= */}
-      <section className="mt-16 md:mt-24">
+      <section id="for-devs" className="mt-16 md:mt-24">
         <div className="wrap">
           <div className="relative overflow-hidden rounded-none bg-paper px-6 py-14 text-paper-ink md:px-14 md:py-16">
             <div className="grid-12 items-start">

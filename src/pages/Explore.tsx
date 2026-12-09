@@ -213,7 +213,7 @@ export default function Explore() {
               <FilterButton
                 key={e.name}
                 label={e.name}
-                count={e.count}
+                count={games.filter((g) => g.engine === e.name).length}
                 current={engine}
                 value={e.name}
                 onClick={() => setParam('engine', e.name)}

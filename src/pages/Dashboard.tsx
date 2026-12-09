@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { animate, motion, useReducedMotion } from 'framer-motion';
 import { DotsThree, Heart } from '@phosphor-icons/react';
@@ -108,12 +108,33 @@ export default function Dashboard() {
   const [tab, setTab] = useState<TabKey>('works');
   const toast = useToast();
   const reduce = useReducedMotion();
+  const profileDirty = useRef(false);
   const [profile, setProfile] = useState(() =>
-    store.profile ?? { name: currentUser.name, bio: currentUser.bio, site: 'https://example.com' },
+    store.profile ?? { name: currentUser.name, bio: currentUser.bio, site: '' },
   );
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [replyingId, setReplyingId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState('');
+  const [replyBusy, setReplyBusy] = useState(false);
+  const [hidingSlug, setHidingSlug] = useState<string | null>(null);
+  const [deactivateConfirm, setDeactivateConfirm] = useState(false);
+  const [deactivateBusy, setDeactivateBusy] = useState(false);
   const [newEmail, setNewEmail] = useState('');
   const [emailBusy, setEmailBusy] = useState(false);
   const [emailNotice, setEmailNotice] = useState('');
+
+  useEffect(() => {
+    if (!store.profile || profileDirty.current) return;
+    setProfile(store.profile);
+  }, [store.profile]);
+
+  const reloadWorks = useCallback(() => {
+    if (!backendUserId) return;
+    void fetchApprovedWorks(backendUserId).then(
+      (list) => setWorksState({ owner: backendUserId, games: list }),
+      () => setWorksState({ owner: backendUserId, failed: true }),
+    );
+  }, [backendUserId]);
   const mine = backendUserId
     ? approvedWorks ?? []
     : games.filter((game) => game.studio.handle === currentUser.handle);
@@ -247,13 +268,7 @@ export default function Dashboard() {
               {featured ? (
                 <FeaturedWork
                   game={featured}
-                  onChanged={() => {
-                    if (!backendUserId) return;
-                    void fetchApprovedWorks(backendUserId).then(
-                      (games) => setWorksState({ owner: backendUserId, games }),
-                      () => setWorksState({ owner: backendUserId, failed: true }),
-                    );
-                  }}
+                  onChanged={reloadWorks}
                 />
               ) : backendUserId && !approvedWorks ? (
                 <p className="py-9 text-[13px] text-bone-dim">
@@ -274,9 +289,40 @@ export default function Dashboard() {
               {others.length > 0 && (
                 <section className="mt-8">
                   <SectionRule title="其他作品" accent="var(--color-brand)" count={others.length} />
-                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <div className="mt-3 grid gap-4 sm:grid-cols-2">
                     {others.map((g) => (
-                      <GamePost key={g.slug} game={g} ratio="wide" />
+                      <div key={g.slug}>
+                        <GamePost game={g} ratio="wide" />
+                        <div className="mt-2 flex items-center gap-4 text-[12px]">
+                          <Link
+                            to={`/upload?edit=${encodeURIComponent(g.slug)}`}
+                            className="link-underline text-bone-dim hover:text-bone"
+                          >
+                            编辑资料
+                          </Link>
+                          {backendUserId && (
+                            <button
+                              type="button"
+                              disabled={hidingSlug === g.slug}
+                              onClick={async () => {
+                                setHidingSlug(g.slug);
+                                try {
+                                  await setMyGameState(g.slug, 'hidden');
+                                  toast.push('作品已下架', 'ok');
+                                  reloadWorks();
+                                } catch {
+                                  toast.push('下架失败，请重试');
+                                } finally {
+                                  setHidingSlug(null);
+                                }
+                              }}
+                              className="text-muted hover:text-danger disabled:opacity-50"
+                            >
+                              {hidingSlug === g.slug ? '处理中…' : '下架'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
                     ))}
                   </div>
                 </section>
@@ -316,27 +362,74 @@ export default function Dashboard() {
                             <span className="h-[5px] w-[5px] bg-paper-ink/70" aria-label="未回复" />
                           )}
                           <button
-                            onClick={async () => {
-                              const text = window.prompt(`回复 ${c.name}：`, c.reply ?? '')?.trim();
-                              if (!text) return;
-                              try {
-                                await store.replyComment(c.id, text);
-                                toast.push('已回复', 'ok');
-                              } catch {
-                                toast.push('回复未发送，请重试');
+                            type="button"
+                            onClick={() => {
+                              if (replyingId === c.id) {
+                                setReplyingId(null);
+                              } else {
+                                setReplyingId(c.id);
+                                setReplyText(c.reply ?? '');
                               }
                             }}
-                            className="ml-auto text-[11.5px] text-paper-ink/45 hover:text-paper-ink"
+                            className="ml-auto text-[11.5px] text-paper-ink/55 hover:text-paper-ink"
                           >
-                            {c.reply ? '编辑回复' : '回复'}
+                            {replyingId === c.id ? '取消' : c.reply ? '编辑回复' : '回复'}
                           </button>
                         </div>
                         <p className="mt-1 text-[12.5px] leading-relaxed text-paper-muted">{c.text}</p>
-                        {c.reply && (
+                        {c.reply && replyingId !== c.id && (
                           <p className="mt-2 border-l-2 border-paper-ink/30 pl-2.5 text-[12px] leading-relaxed text-paper-ink/70">
                             <span className="mono mr-1.5 text-[10px] text-paper-muted">你</span>
                             {c.reply}
                           </p>
+                        )}
+                        {replyingId === c.id && (
+                          <form
+                            className="mt-2.5 space-y-2"
+                            onSubmit={async (e) => {
+                              e.preventDefault();
+                              const trimmed = replyText.trim();
+                              if (!trimmed || replyBusy) return;
+                              setReplyBusy(true);
+                              try {
+                                await store.replyComment(c.id, trimmed);
+                                setReplyingId(null);
+                                setReplyText('');
+                                toast.push('已回复', 'ok');
+                              } catch (err) {
+                                toast.push(err instanceof Error ? err.message : '回复未发送，请重试');
+                              } finally {
+                                setReplyBusy(false);
+                              }
+                            }}
+                          >
+                            <textarea
+                              className="w-full border border-paper-ink/25 bg-white/70 px-2.5 py-2 text-[12.5px] text-paper-ink outline-none focus:border-paper-ink"
+                              rows={2}
+                              maxLength={1000}
+                              value={replyText}
+                              onChange={(e) => setReplyText(e.target.value)}
+                              placeholder={`回复 ${c.name}…`}
+                              autoFocus
+                            />
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="submit"
+                                disabled={replyBusy || !replyText.trim()}
+                                className="bg-paper-ink px-3 py-1 text-[11.5px] font-medium text-paper disabled:opacity-45"
+                              >
+                                {replyBusy ? '发送中…' : '发送回复'}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={replyBusy}
+                                onClick={() => setReplyingId(null)}
+                                className="px-2 py-1 text-[11.5px] text-paper-muted hover:text-paper-ink"
+                              >
+                                取消
+                              </button>
+                            </div>
+                          </form>
                         )}
                       </div>
                     </div>
@@ -429,7 +522,10 @@ export default function Dashboard() {
                     id="p-name"
                     className="input"
                     value={profile.name}
-                    onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+                    onChange={(e) => {
+                      profileDirty.current = true;
+                      setProfile({ ...profile, name: e.target.value });
+                    }}
                   />
                 </div>
                 <div>
@@ -440,10 +536,12 @@ export default function Dashboard() {
                     <span className="mono shrink-0 text-muted-dim">jcgame.run/creator/</span>
                     <input
                       id="p-handle"
-                      className="w-full bg-transparent text-[14px] outline-none"
-                      defaultValue={currentUser.handle}
+                      className="w-full bg-transparent text-[14px] text-muted outline-none"
+                      value={currentUser.handle}
+                      readOnly
                     />
                   </div>
+                  <p className="field-hint">公开主页标识，注册后固定</p>
                 </div>
                 <div>
                   <label className="field-label" htmlFor="p-bio">
@@ -454,7 +552,10 @@ export default function Dashboard() {
                     className="textarea"
                     value={profile.bio}
                     maxLength={160}
-                    onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
+                    onChange={(e) => {
+                      profileDirty.current = true;
+                      setProfile({ ...profile, bio: e.target.value });
+                    }}
                   />
                   <p className="field-hint">{profile.bio.length}/160</p>
                 </div>
@@ -465,19 +566,33 @@ export default function Dashboard() {
                   <input
                     id="p-site"
                     className="input"
+                    type="url"
+                    placeholder="https://example.com"
                     value={profile.site}
-                    onChange={(e) => setProfile({ ...profile, site: e.target.value })}
+                    onChange={(e) => {
+                      profileDirty.current = true;
+                      setProfile({ ...profile, site: e.target.value });
+                    }}
                   />
                 </div>
                 <div className="flex items-center gap-4 pt-1">
                   <button
                     className="btn btn-brand btn-sm"
-                    onClick={() => {
-                      store.saveProfile(profile);
-                      toast.push('资料已保存，公开主页同步更新', 'ok');
+                    disabled={profileSaving || !profile.name.trim()}
+                    onClick={async () => {
+                      setProfileSaving(true);
+                      try {
+                        await store.saveProfile(profile);
+                        profileDirty.current = false;
+                        toast.push('资料已保存，公开主页同步更新', 'ok');
+                      } catch (err) {
+                        toast.push(err instanceof Error ? err.message : '保存失败，请重试');
+                      } finally {
+                        setProfileSaving(false);
+                      }
                     }}
                   >
-                    保存
+                    {profileSaving ? '保存中…' : '保存'}
                   </button>
                   <Link
                     to={`/creator/${currentUser.handle}`}
@@ -550,8 +665,10 @@ export default function Dashboard() {
 
               <div>
                 <div className="field-label">危险操作</div>
-                <p className="mt-1 text-[12px] text-muted">注销会同时下架所有作品，链接永久失效。</p>
-                <div className="mt-3 flex gap-2">
+                <p className="mt-1 text-[12px] text-muted">
+                  停用会立即下架你名下所有公开作品并退出当前登录。
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     className="btn btn-ghost btn-sm"
                     onClick={() => {
@@ -565,11 +682,51 @@ export default function Dashboard() {
                   <button
                     className="btn btn-ghost btn-sm text-danger"
                     style={{ borderColor: 'color-mix(in srgb, var(--color-danger) 45%, transparent)' }}
-                    onClick={() => toast.push('演示环境：注销账号需接后端后开放')}
+                    onClick={() => setDeactivateConfirm((v) => !v)}
                   >
-                    注销账号
+                    下架全部并停用
                   </button>
                 </div>
+                {deactivateConfirm && (
+                  <div className="mt-3 border border-danger/40 bg-ink-850 p-3 text-[12.5px]">
+                    <p className="text-bone-dim">
+                      确认将你名下 {mine.length} 款公开作品全部转为下架状态并退出登录吗？之后需要联系管理员方可彻底注销账号记录。
+                    </p>
+                    <div className="mt-3 flex gap-2">
+                      <button
+                        type="button"
+                        disabled={deactivateBusy}
+                        className="btn btn-ghost btn-sm text-danger"
+                        onClick={async () => {
+                          setDeactivateBusy(true);
+                          try {
+                            if (backendUserId) {
+                              await Promise.all(mine.map((g) => setMyGameState(g.slug, 'hidden')));
+                            }
+                            await store.signOut();
+                            store.logout();
+                            toast.push('已下架全部公开作品并退出登录', 'ok');
+                          } catch {
+                            toast.push('操作未完全成功，请稍后重试');
+                          } finally {
+                            setDeactivateBusy(false);
+                            setDeactivateConfirm(false);
+                          }
+                        }}
+                      >
+                        {deactivateBusy ? '处理中…' : '确认下架并退出'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deactivateBusy}
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => setDeactivateConfirm(false)}
+                      >
+                        取消
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>

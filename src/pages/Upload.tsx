@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Check,
@@ -12,7 +12,6 @@ import {
   VideoCamera,
 } from '@phosphor-icons/react';
 import { useToast } from '@/components/Toast';
-import { useSearchParams } from 'react-router-dom';
 import { useAppStore } from '@/store/AppStore';
 import { insertGame, uploadFile } from '@/api/backend';
 import { uploadDesktopBuild } from '@/api/distribution';
@@ -51,6 +50,7 @@ const initial = {
 
 export default function Upload() {
   const toast = useToast();
+  const navigate = useNavigate();
   const categories = getCategories();
   const engineBuildGuide = getEngineBuildGuide();
   const store = useAppStore();
@@ -189,7 +189,38 @@ export default function Upload() {
   };
 
   async function publish() {
-    if (submissionInProgress.current || !validate(3)) return;
+    if (submissionInProgress.current) return;
+    if (!validate(3)) {
+      // 把用户引导回第一个有错误的步骤，并提示具体原因
+      const e: Record<string, string> = {};
+      // 重新跑一次拿到最新 errors（validate 已经 setErrors 了，但这里需要同步值）
+      if (!form.title.trim()) e.title = '给游戏取个名字';
+      if (!form.tagline.trim()) e.tagline = '用一句话说清它是什么';
+      else if (form.tagline.length > 90) e.tagline = '简介控制在 90 字以内';
+      if (form.cats.length === 0) e.cats = '至少选一个分类';
+      if (!form.cover?.file && !form.cover?.url) e.cover = '封面是玩家第一眼看到的东西，必须上传';
+      if (!effectiveEngine) e.engine = '选择或填写你用的引擎';
+      if (form.runMode === 'web') {
+        if (!getGameLaunchUrl(form.launchUrl.trim(), window.location.origin)) e.launchUrl = '填写可嵌入的独立 HTTPS 运行地址';
+      } else {
+        if (!form.build?.file && !form.build?.url) e.build = '请选择安装包或压缩包';
+        else if (form.build.file && !/\.(zip|7z|exe|msi|dmg|tar\.gz)$/i.test(form.build.name)) e.build = '不支持这个文件格式';
+        if (form.platforms.length !== 1) e.platforms = '每个安装包需要对应一个平台';
+      }
+      if (!form.version.trim()) e.version = '填一个版本号，例如 1.0.0';
+      const keys = Object.keys(e);
+      if (keys.length > 0) {
+        const firstKey = keys[0];
+        const step0Fields = ['title', 'tagline', 'cats'];
+        const step1Fields = ['cover'];
+        const targetStep = step0Fields.includes(firstKey) ? 0 : step1Fields.includes(firstKey) ? 1 : 2;
+        toast.push(e[firstKey], 'error');
+        setDir(-1);
+        setStep(targetStep);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
     const ownerId = store.backendUserId;
     if (HAS_BACKEND && !ownerId) {
       toast.push('登录会话已失效，请重新登录');
@@ -318,7 +349,7 @@ export default function Upload() {
       { label: '封面', done: Boolean(form.cover) },
       { label: '至少一张截图', done: form.shots.length > 0 },
       { label: '引擎信息', done: Boolean(effectiveEngine) },
-      { label: '运行地址或安装包', done: form.runMode === 'web' ? Boolean(form.launchUrl.trim()) : Boolean(form.build?.file) },
+      { label: '运行地址或安装包', done: form.runMode === 'web' ? Boolean(form.launchUrl.trim()) : Boolean(form.build?.file || form.build?.url) },
       { label: '版本与更新说明', done: Boolean(form.version && form.changelog.trim()) },
     ],
     [form, effectiveEngine],
@@ -348,10 +379,11 @@ export default function Upload() {
             className="btn btn-ghost btn-sm"
             onClick={() => {
               setPublished(false);
+              setEditGame(null);
               submissionId.current = undefined;
               setForm(initial);
               setStep(0);
-              if (editSlug) window.location.assign('/upload');
+              if (editSlug) navigate('/upload', { replace: true });
             }}
           >
             再发一个
@@ -976,7 +1008,9 @@ export default function Upload() {
             </div>
 
             <p className="px-1 text-[11px] leading-relaxed text-muted-dim">
-              演示环境：文件不会被真正上传，尺寸与进度均为模拟。
+              {HAS_BACKEND
+                ? '封面与截图公开访问；安装包存入私有存储桶，审核通过后生成限时下载链接。'
+                : '当前为本地预览模式，作品仅保存在当前浏览器。'}
             </p>
           </div>
         </aside>
@@ -1058,7 +1092,9 @@ function DropZone({
         )}
         <div className="min-w-0 flex-1">
           <div className="truncate text-[13px]">{value.name}</div>
-          <div className="mono text-muted-dim">{formatBytes(value.size)}</div>
+          <div className="mono text-muted-dim">
+            {value.size > 0 ? formatBytes(value.size) : value.url ? '沿用已上传文件' : '草稿仅记住文件名，提交前请重选文件'}
+          </div>
         </div>
         <button
           onClick={onClear}
@@ -1102,7 +1138,7 @@ function DropZone({
         {icon}
       </motion.span>
       <span className="text-[13px] text-bone-dim">{label}</span>
-      <span className="text-[11.5px] text-muted-dim">单个文件最大 2 GB（演示）</span>
+      <span className="text-[11.5px] text-muted-dim">支持拖拽或点击选择文件</span>
       <input
         ref={inputRef}
         type="file"

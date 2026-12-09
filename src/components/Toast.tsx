@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 
-type Toast = { id: number; text: string; tone?: 'default' | 'ok' };
+type Toast = { id: number; text: string; tone?: 'default' | 'ok' | 'error' };
 
 const ToastContext = createContext<{ push: (text: string, tone?: Toast['tone']) => void }>({
   push: () => {},
@@ -44,7 +44,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             >
               <span
                 className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${
-                  t.tone === 'ok' ? 'bg-teal' : 'bg-brand'
+                  t.tone === 'ok' ? 'bg-teal' : t.tone === 'error' ? 'bg-danger' : 'bg-brand'
                 }`}
                 aria-hidden="true"
               />

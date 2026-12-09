@@ -98,7 +98,7 @@ interface StoreValue extends PersistedState {
   saveDraft: (form: DraftForm, progress: number) => void;
   removeDraft: (id: string) => void;
   addPublished: (game: Game) => void;
-  saveProfile: (profile: Profile) => void;
+  saveProfile: (profile: Profile) => Promise<void>;
   addComment: (comment: Comment) => void;
   replyComment: (id: string, reply: string) => Promise<void>;
   refreshComments: () => Promise<void>;
@@ -162,18 +162,22 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   // 从后端拉该用户的数据，覆盖本地同名状态
   const hydrate = useCallback(async (userId: string) => {
     try {
-      const [ug, following, drafts] = await Promise.all([
+      const [ug, following, drafts, remoteProfile] = await Promise.all([
         backend.fetchUserGames(userId),
         backend.fetchFollowing(userId),
         backend.fetchDrafts(),
+        backend.fetchProfile(userId),
       ]);
       setState((prev) => {
+        const nextName = remoteProfile?.name?.trim();
         const next: PersistedState = {
           ...prev,
           saved: ug.saved,
           liked: ug.liked,
           following,
           drafts: drafts.length ? drafts : prev.drafts,
+          profile: remoteProfile ?? prev.profile,
+          user: prev.user && nextName ? { ...prev.user, name: nextName } : prev.user,
         };
         persist(next);
         return next;
@@ -275,12 +279,22 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         }));
         if (backendUserId) sync(() => backend.insertGame(game, backendUserId));
       },
-      saveProfile: (profile) => {
-        commit((prev) => ({ ...prev, profile }));
+      saveProfile: async (profile) => {
+        const cleaned: Profile = {
+          name: profile.name.trim(),
+          bio: profile.bio.trim(),
+          site: profile.site.trim(),
+        };
+        if (!cleaned.name) throw new Error('显示名称不能为空');
         if (backendUserId) {
           const handle = state.user?.handle ?? 'player';
-          sync(() => backend.saveProfile(backendUserId, handle, profile));
+          await backend.saveProfile(backendUserId, handle, cleaned);
         }
+        commit((prev) => ({
+          ...prev,
+          profile: cleaned,
+          user: prev.user ? { ...prev.user, name: cleaned.name } : prev.user,
+        }));
       },
       addComment: (comment) =>
         commit((prev) => ({ ...prev, comments: [comment, ...prev.comments] })),
