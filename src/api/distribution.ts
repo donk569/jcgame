@@ -1,4 +1,5 @@
 ﻿import { HAS_BACKEND, supabase } from './supabase';
+import { storageErrorMessage } from './backend';
 import type { DownloadBuild } from './types';
 
 const BUILD_BUCKET = 'game-builds';
@@ -11,7 +12,7 @@ export async function uploadDesktopBuild(ownerId: string, file: File): Promise<s
     contentType: 'application/octet-stream',
     upsert: false,
   });
-  if (error) throw error;
+  if (error) throw new Error(storageErrorMessage(error, file));
   return path;
 }
 

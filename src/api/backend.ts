@@ -412,6 +412,30 @@ export interface UploadResult {
 }
 
 /**
+ * 把 storage 的原始错误翻译成用户能看懂的一句话。
+ * 之前直接把 error.message 抛出去，用户只看到
+ * "new row violates row-level security policy" 这种没法行动的文字。
+ */
+export function storageErrorMessage(error: unknown, file?: { size: number }): string {
+  const raw =
+    error instanceof Error
+      ? error.message
+      : String((error as { message?: string } | null)?.message ?? error ?? '未知错误');
+  const size = file ? `（当前 ${(file.size / 1024 / 1024).toFixed(1)} MB）` : '';
+
+  if (/row-level security|not authorized|Unauthorized|403/i.test(raw)) {
+    return '没有上传权限：登录会话可能已过期，请退出重新登录后再试';
+  }
+  if (/too large|maximum allowed size|Payload Too Large|413/i.test(raw)) {
+    return `文件超出大小上限${size}，请压缩或分包后重试（免费计划单文件上限 50 MB）`;
+  }
+  if (/Failed to fetch|NetworkError|network|timeout|aborted/i.test(raw)) {
+    return '网络中断，文件没有传完，请检查网络后重试';
+  }
+  return `上传失败：${raw}`;
+}
+
+/**
  * 上传一个文件到 games 桶。
  * 路径规则：<用户id>/<时间戳>-<安全文件名>，避免同名覆盖。
  * onProgress 用于驱动上传进度条（0–100）。
@@ -423,7 +447,8 @@ export async function uploadFile(
   if (!supabase) throw new Error('未配置后端');
 
   const { data: userData } = await supabase.auth.getUser();
-  const uid = userData.user?.id ?? 'anon';
+  const uid = userData.user?.id;
+  if (!uid) throw new Error('登录会话已失效，请重新登录后再上传');
   const safe = file.name.replace(/[^\w.\-]+/g, '_');
   const path = `${uid}/${Date.now()}-${safe}`;
 
@@ -441,7 +466,7 @@ export async function uploadFile(
       upsert: false,
       contentType: file.type || 'application/octet-stream',
     });
-    if (error) throw error;
+    if (error) throw new Error(storageErrorMessage(error, file));
     const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
     onProgress?.(100);
     return { url: data.publicUrl, path, bytes: file.size };
@@ -453,5 +478,5 @@ export async function uploadFile(
 export async function removeFile(path: string): Promise<void> {
   if (!supabase) return;
   const { error } = await supabase.storage.from(BUCKET).remove([path]);
-  if (error) throw error;
+  if (error) throw new Error(storageErrorMessage(error));
 }
