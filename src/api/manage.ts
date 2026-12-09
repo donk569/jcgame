@@ -40,3 +40,13 @@ export async function setMyGameState(slug: string, state: 'hidden' | 'pending'):
   const { error } = await supabase.rpc('set_my_game_state', { p_slug: slug, p_state: state });
   if (error) throw error;
 }
+
+/**
+ * 彻底删除自己的作品（含评论/收藏/举报等关联行，靠外键 cascade 清理）。
+ * 注意：私有桶里的安装包文件不会跟着删，属于已知遗留。
+ */
+export async function deleteMyGame(slug: string): Promise<void> {
+  if (!supabase) throw new Error('当前环境无法删除作品');
+  const { error } = await supabase.rpc('delete_my_game', { p_slug: slug });
+  if (error) throw error;
+}

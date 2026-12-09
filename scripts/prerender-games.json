@@ -1,5 +1,13 @@
 [
   {
+    "slug": "dash-dash-dbb66a15-b468-4054-b1d1-9f64b071f547",
+    "title": "Dash!Dash",
+    "titleCn": "Dash!Dash",
+    "tagline": "屋顶冲刺升级版本",
+    "cover": "https://hvnfewrdzvhpazfwducc.supabase.co/storage/v1/object/public/games/5c69f1cf-b545-424c-b72d-9b39fed2a496/1796810074753-7951e8e8644087ff3057bc67ec38e725.png",
+    "keyart": "https://hvnfewrdzvhpazfwducc.supabase.co/storage/v1/object/public/games/5c69f1cf-b545-424c-b72d-9b39fed2a496/1796810076699-__16x9.png"
+  },
+  {
     "slug": "dimension-leap",
     "title": "Dimensional Leap",
     "titleCn": "维度转换者",

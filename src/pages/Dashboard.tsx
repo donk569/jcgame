@@ -8,7 +8,7 @@ import { getCurrentUser } from '@/api';
 import type { Game } from '@/api/types';
 import { fetchApprovedWorks, fetchCreatorStats, type ActivityDay, type CreatorStats } from '@/api/stats';
 import { useCanModerate } from '@/api/moderation';
-import { setMyGameState } from '@/api/manage';
+import { deleteMyGame, setMyGameState } from '@/api/manage';
 import { changeEmail, friendlyAuthError } from '@/api/auth';
 import { supabase } from '@/api/supabase';
 import { MySubmissions } from '@/components/MySubmissions';
@@ -117,6 +117,8 @@ export default function Dashboard() {
   const [replyText, setReplyText] = useState('');
   const [replyBusy, setReplyBusy] = useState(false);
   const [hidingSlug, setHidingSlug] = useState<string | null>(null);
+  const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [deactivateConfirm, setDeactivateConfirm] = useState(false);
   const [deactivateBusy, setDeactivateBusy] = useState(false);
   const [newEmail, setNewEmail] = useState('');
@@ -301,25 +303,67 @@ export default function Dashboard() {
                             编辑资料
                           </Link>
                           {backendUserId && (
-                            <button
-                              type="button"
-                              disabled={hidingSlug === g.slug}
-                              onClick={async () => {
-                                setHidingSlug(g.slug);
-                                try {
-                                  await setMyGameState(g.slug, 'hidden');
-                                  toast.push('作品已下架', 'ok');
-                                  reloadWorks();
-                                } catch {
-                                  toast.push('下架失败，请重试');
-                                } finally {
-                                  setHidingSlug(null);
-                                }
-                              }}
-                              className="text-muted hover:text-danger disabled:opacity-50"
-                            >
-                              {hidingSlug === g.slug ? '处理中…' : '下架'}
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                disabled={hidingSlug === g.slug}
+                                onClick={async () => {
+                                  setHidingSlug(g.slug);
+                                  try {
+                                    await setMyGameState(g.slug, 'hidden');
+                                    toast.push('作品已下架', 'ok');
+                                    reloadWorks();
+                                  } catch {
+                                    toast.push('下架失败，请重试');
+                                  } finally {
+                                    setHidingSlug(null);
+                                  }
+                                }}
+                                className="text-muted hover:text-danger disabled:opacity-50"
+                              >
+                                {hidingSlug === g.slug ? '处理中…' : '下架'}
+                              </button>
+                              {deletingSlug === g.slug ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={deleteBusy}
+                                    onClick={async () => {
+                                      setDeleteBusy(true);
+                                      try {
+                                        await deleteMyGame(g.slug);
+                                        toast.push('作品已彻底删除', 'ok');
+                                        reloadWorks();
+                                      } catch {
+                                        toast.push('删除失败，请重试');
+                                      } finally {
+                                        setDeleteBusy(false);
+                                        setDeletingSlug(null);
+                                      }
+                                    }}
+                                    className="text-danger disabled:opacity-50"
+                                  >
+                                    {deleteBusy ? '删除中…' : '确认删除'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={deleteBusy}
+                                    onClick={() => setDeletingSlug(null)}
+                                    className="text-muted hover:text-bone disabled:opacity-50"
+                                  >
+                                    取消
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setDeletingSlug(g.slug)}
+                                  className="text-muted hover:text-danger"
+                                >
+                                  删除
+                                </button>
+                              )}
+                            </>
                           )}
                         </div>
                       </div>
@@ -746,6 +790,24 @@ function FeaturedWork({ game, onChanged }: { game: Game; onChanged: () => void }
   const [hover, setHover] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  async function removeWork() {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      await deleteMyGame(game.slug);
+      toast.push('作品已彻底删除', 'ok');
+      setMenuOpen(false);
+      setConfirmDelete(false);
+      onChanged();
+    } catch {
+      toast.push('删除失败，请重试');
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   async function hide() {
     if (busy) return;
@@ -841,6 +903,32 @@ function FeaturedWork({ game, onChanged }: { game: Game; onChanged: () => void }
                   >
                     {busy ? '处理中…' : '下架作品'}
                   </button>
+                  <div className="my-1 border-t border-line-soft" />
+                  {confirmDelete ? (
+                    <>
+                      <button
+                        onClick={() => void removeWork()}
+                        disabled={deleting}
+                        className="block w-full px-3 py-2 text-left text-[12.5px] text-danger hover:bg-ink-700 disabled:opacity-50"
+                      >
+                        {deleting ? '删除中…' : '确认彻底删除'}
+                      </button>
+                      <button
+                        onClick={() => setConfirmDelete(false)}
+                        disabled={deleting}
+                        className="block w-full px-3 py-2 text-left text-[12.5px] text-bone-dim hover:bg-ink-700 disabled:opacity-50"
+                      >
+                        取消
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      onClick={() => setConfirmDelete(true)}
+                      className="block w-full px-3 py-2 text-left text-[12.5px] text-muted hover:bg-ink-700"
+                    >
+                      彻底删除…
+                    </button>
+                  )}
                 </div>
               )}
             </div>
