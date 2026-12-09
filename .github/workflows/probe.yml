@@ -1,0 +1,57 @@
+name: 线上探活
+
+# 每天检查站点关键路径是否还能用：首页、JS 资源、数据源、每个作品的详情页。
+# 失败会在 Actions 里标红并给仓库所有者发邮件——线上挂了不用等人反馈。
+on:
+  schedule:
+    # UTC 22:07 = 北京时间 06:07，错开保活(10:17)和备份(02:43)
+    - cron: '7 22 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 检查线上关键路径
+        env:
+          SITE: https://donk569.github.io/jcgame
+          API: https://hvnfewrdzvhpazfwducc.supabase.co/rest/v1
+          # publishable key 是公开的，前端 bundle 里本来就有
+          KEY: sb_publishable_OBtd5voovLX4hd3zVnAOkQ_dUNld3Ne
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+
+          echo "== 1. 首页 =="
+          code=$(curl -sS -o home.html -w '%{http_code}' --max-time 30 "$SITE/")
+          echo "HTTP $code"
+          [ "$code" = "200" ] || fail "首页返回 $code"
+
+          echo "== 2. 首页引用的 JS 资源 =="
+          bundle=$(grep -o '/jcgame/assets/index-[A-Za-z0-9_-]*\.js' home.html | head -1 || true)
+          [ -n "$bundle" ] || fail "首页里找不到 bundle 引用"
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 60 "https://donk569.github.io$bundle")
+          echo "$bundle → HTTP $code"
+          [ "$code" = "200" ] || fail "bundle 返回 $code"
+
+          echo "== 3. 数据源（Supabase） =="
+          code=$(curl -sS -o games.json -w '%{http_code}' --max-time 30 \
+            "$API/games?select=slug&review_state=eq.approved" -H "apikey: $KEY")
+          echo "HTTP $code"
+          [ "$code" = "200" ] || fail "REST 返回 $code（项目可能又被暂停）"
+          count=$(jq 'length' games.json)
+          echo "已上架 $count 款"
+          [ "$count" -gt 0 ] || fail "线上作品数为 0，检查数据源"
+
+          echo "== 4. 每个作品的详情页（分享卡片） =="
+          for slug in $(jq -r '.[].slug' games.json); do
+            code=$(curl -sS -o page.html -w '%{http_code}' --max-time 30 "$SITE/game/$slug/")
+            echo "/game/$slug/ → HTTP $code"
+            [ "$code" = "200" ] || fail "详情页 /game/$slug/ 返回 $code，可能是新作品还没重新构建发布"
+            grep -q 'og:title' page.html || fail "/game/$slug/ 缺少 og:title，预渲染失效"
+          done
+
+          echo "全部通过"

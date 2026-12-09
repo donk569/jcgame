@@ -266,8 +266,14 @@ export default function Upload() {
     setSubmitting(true);
     try {
       const date = new Date().toISOString().slice(0, 10);
-      const titleSlug = (form.titleEn || form.title).trim().toLowerCase().replace(/[^a-z0-9一-龥]+/g, '-');
-      submissionId.current ??= `${titleSlug || 'game'}-${crypto.randomUUID()}`;
+      // slug 只用 ascii：中文标题不留拼音/汉字（URL 里会被百分号编码，很难看），
+      // 兜底用短哈希，避免像之前那样挂一整串 UUID
+      const titleSlug = (form.titleEn || form.title)
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      submissionId.current ??= `${titleSlug || 'game'}-${crypto.randomUUID().slice(0, 6)}`;
       const slug = submissionId.current;
       const isEdit = Boolean(editGame);
       const launchUrl = form.runMode === 'web' ? getGameLaunchUrl(form.launchUrl.trim(), window.location.origin) : null;
@@ -526,7 +532,7 @@ export default function Upload() {
                           aria-invalid={Boolean(errors.title)}
                         />
                       </Field>
-                      <Field label="英文名" hint="可留空，展示在标题下方" htmlFor="titleEn">
+                      <Field label="英文名" hint="可留空，展示在标题下方；填了会用在作品链接上（/game/dash-dash/）" htmlFor="titleEn">
                         <input
                           id="titleEn"
                           className="input"
