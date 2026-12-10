@@ -1,0 +1,15 @@
+name: cron-probe
+
+# 临时文件：验证 GitHub 定时触发是否正常工作，验证完即删。
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "cron fired at $(date -u +%FT%TZ)"
