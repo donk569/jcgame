@@ -1,8 +1,46 @@
 # 数据库备份与恢复
 
-Supabase 免费计划**没有自动备份**，所以用 GitHub Actions 每天导出一份 JSON。
+Supabase 免费计划**没有自动备份**，所以做了两套：
 
-## 备份怎么产生
+| 方案 | 位置 | 保留 | 依赖 |
+|---|---|---|---|
+| ① 库里快照（**主用**） | `public.backup_snapshots`（jsonb） | 30 天 | `pg_cron`，在数据库内部 |
+| ② GitHub Actions 导出 | artifact `supabase-backup-<run_id>` | 90 天 | GitHub cron（**当前不触发**，见下） |
+
+> ⚠️ 2026-12-10 实测：本仓库的 GitHub Actions cron 完全不触发（`event=schedule` 的 run 数为 0），
+> 所以 ② 目前只能手动 `Run workflow`。① 是为了绕开这个问题加的，已验证 pg_cron 准点执行。
+
+## 方案①：库内快照（当前主用）
+
+`supabase/pg-cron-fallback.sql` 已在远端执行，装好 `pg_cron` + `pg_net`，并登记两个任务：
+
+| 任务 | 时间 | 作用 |
+|---|---|---|
+| `jcgame-backup` | 每天 18:43 UTC（北京 02:43） | 调 `public.snapshot_tables()` 快照 8 张表 |
+| `jcgame-keepalive` | 每天 02:17 UTC（北京 10:17） | `pg_net` 打一次自己的 REST 接口，防止项目被暂停 |
+
+快照表 `public.backup_snapshots`：`taken_at / table_name / row_count / payload(jsonb)`，开启 RLS 且不给 `anon`、`authenticated` 任何权限。
+
+```sql
+-- 看有哪些快照
+select taken_at, table_name, row_count
+from public.backup_snapshots order by taken_at desc, table_name limit 40;
+
+-- 把某天某表的快照取出来看
+select jsonb_pretty(payload) from public.backup_snapshots
+where table_name = 'games' order by taken_at desc limit 1;
+
+-- 从快照恢复单条作品（按 slug upsert 回去）
+insert into public.games
+select * from jsonb_populate_record(null::public.games,
+  (select jsonb_array_elements(payload) from public.backup_snapshots
+   where table_name = 'games' and payload @> '[{"slug":"dash-dash"}]'::jsonb
+   order by taken_at desc limit 1));
+```
+
+改动或重跑：`npx supabase db query --remote=<ref> --yes -f supabase/pg-cron-fallback.sql`（可重复执行，会先 `unschedule` 再建）。
+
+## 方案②：GitHub Actions 导出 JSON
 
 `.github/workflows/backup.yml`，每天 UTC 18:43（北京 02:43）跑一次，也可在 Actions 页面手动触发（`Run workflow`）。
 

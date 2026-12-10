@@ -12,7 +12,11 @@
 --   * 备份：每天把关键表快照成 jsonb 存进 backup_snapshots，保留 30 天
 --   * 保活：每天用 pg_net 打一次自己的 REST 接口，制造真实 API 活动
 --
--- 用法：Supabase Dashboard → SQL Editor → 整份粘贴执行（可重复执行）。
+-- 用法（二选一，可重复执行）：
+--   a) npx supabase db query --remote=hvnfewrdzvhpazfwducc --yes -f supabase/pg-cron-fallback.sql
+--   b) Supabase Dashboard → SQL Editor → 整份粘贴执行
+-- 状态：2026-12-10 已在远端执行；pg_cron 自测任务实测 07:19 / 07:20 UTC 两次准点执行。
+--
 -- 探活（首页/详情页 200 检查）无法在库里做，仍留在 GitHub Actions，
 -- 需要时手动 workflow_dispatch 或等 GitHub 侧 cron 恢复。
 -- ============================================================

@@ -77,10 +77,12 @@ cd site && git add -A && git commit -m "deploy: xxx" && git push -f origin gh-pa
 
 所以这三条目前**只有手动 `workflow_dispatch` 跑过**，等于备份从未真正落过 artifact。
 
-**兜底方案**：`supabase/pg-cron-fallback.sql` —— 把备份与保活搬进数据库（`pg_cron` + `pg_net`），不再依赖 GitHub：
+**已落地（2026-12-10 执行并验证）**：`supabase/pg-cron-fallback.sql` —— 把备份与保活搬进数据库（`pg_cron` 1.6.4 + `pg_net` 0.20.4），不再依赖 GitHub。
 
-- 每天 18:43 UTC 把 games/creators/comments/profiles/user_games/follows/drafts/game_reports 快照成 jsonb 存进 `public.backup_snapshots`，保留 30 天（RLS 开启，anon/authenticated 全无权限）；
-- 每天 02:17 UTC 用 `pg_net` 打一次自己的 REST 接口，制造真实 API 活动防止项目被暂停。
+- `jcgame-backup`（18:43 UTC）：把 games/creators/comments/profiles/user_games/follows/drafts/game_reports 快照成 jsonb 存进 `public.backup_snapshots`，保留 30 天（RLS 开启，anon/authenticated 全无权限）。首次快照已生成 8 行（games 3 条）。
+- `jcgame-keepalive`（02:17 UTC）：`pg_net` 打自己的 REST 接口，实测返回 `200 [{"slug":"dash-dash"}]`。
+- **调度器本身已验证**：临时登记 `* * * * *` 自测任务，`cron.job_run_details` 在 07:19、07:20 UTC 两次准点 `succeeded`，验证后已清理。
 
-**需要手动执行一次**：Supabase Dashboard → SQL Editor 整份粘贴运行（可重复执行）。探活依赖真实浏览器请求，库里做不了，仍留在 GitHub Actions。
+执行命令：`npx supabase db query --remote=hvnfewrdzvhpazfwducc --yes -f supabase/pg-cron-fallback.sql`（可重复执行）。
+探活依赖真实浏览器请求，库里做不了，仍留在 GitHub Actions。
 
