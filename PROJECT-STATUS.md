@@ -86,3 +86,40 @@ cd site && git add -A && git commit -m "deploy: xxx" && git push -f origin gh-pa
 执行命令：`npx supabase db query --remote=hvnfewrdzvhpazfwducc --yes -f supabase/pg-cron-fallback.sql`（可重复执行）。
 探活依赖真实浏览器请求，库里做不了，仍留在 GitHub Actions。
 
+---
+
+## 六、边界条件审计（2026-12-10）
+
+原则：前端挡住的规则，数据库也要挡（anon key 公开，任何人都能绕过界面直接写库）；「读不到」和「没有」要区分开，别把网络故障显示成 404 或空列表。
+
+### 库层（`supabase/boundary-constraints.sql`，已执行）
+
+| 对象 | 约束 |
+|---|---|
+| `games` | title/title_cn 1–60、tagline ≤90、version 1–24、engine ≤30、slug `^[a-z0-9][a-z0-9-]{1,63}$`、categories ≤3 / tags ≤8 / shots ≤8 且必须是数组、`web_build.launchUrl` 只允许 https、`download.file` 只允许 http(s) |
+| `profiles` | name 1–40、bio ≤500、site ≤200 |
+| `comments` | body / reply 1–1000（与 RPC 校验一致，防将来开写权限时绕过函数） |
+| `drafts` | title ≤100 |
+
+回归脚本 `supabase/boundary-tests.sql`：以 `authenticated` 身份跑 13 条越界写入并全部回滚，结果 13/13 符合预期（12 条拦截 + 1 条正常发布放行）。
+
+### 前端
+
+| 问题 | 处理 |
+|---|---|
+| `?from=` 可传 `//evil.com` | 新增 `src/lib/redirect.ts`，只接受站内相对路径；登录/注册/OAuth 回调三处统一 |
+| 断网时 `getSession()` 不 settle，`/me` 永久停在「正在确认登录状态」 | 会话确认加 4s 上限 |
+| 网络故障时详情页显示「找不到这个页面」 | `useGame` 区分 failed，故障时提示「暂时读不到」+ 重新加载 |
+| 断网时探索页显示「暂无匹配的游戏」 | 改为「暂时读不到作品」，并区分首次加载中 |
+| URL 里 `?sort=bogus` 让下拉框空白 | 收敛到已知值 |
+| 菜单只能点菜单项关闭 | 点外 / Esc 关闭 |
+| 连点两下筛选或试玩会 `showModal` 抛 InvalidStateError | 两处都加 `if (!open)` |
+| 发布页校验规则复制了两份 | 收敛成 `collectErrors()`，补长度上限、分类上限、友好错误映射（23505/23514/断网） |
+| `download.archiveFallback` 缺字段时详情页白屏 | 当不可信数据处理；`formatBytes`/`formatCount` 对非数字容错 |
+| 「下架全部」用 `Promise.all`，一条失败其余白做还直接退出登录 | 改 `allSettled`，有失败就保留登录态并提示 |
+| 直接打开 `/explore`、`/me` 等返回 HTTP 404（Pages 无实体文件） | 预渲染 7 个固定路由，`/explore` → 301 → `/explore/` 200 |
+
+### 验证
+
+`npm run smoke:edge`（新增，`scripts/edge-smoke.mjs`）打真实站点跑 13 项：首页数据、非法筛选、404 页、390px 溢出、断网三页错误态、断网 `/me` 不卡死。2026-12-10 实测 **13/13 通过**，线上 bundle `index-DxRbWb4U.js`。
+

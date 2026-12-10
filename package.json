@@ -10,7 +10,8 @@
     "start": "node server.mjs",
     "dev:lan": "vite --host 0.0.0.0",
     "sync:games": "node scripts/sync-games.mjs",
-    "build:gh": "tsc -b && vite build --base=/jcgame/ && node scripts/prerender.mjs --gh && node scripts/gh-post.mjs"
+    "build:gh": "tsc -b && vite build --base=/jcgame/ && node scripts/prerender.mjs --gh && node scripts/gh-post.mjs",
+    "smoke:edge": "node scripts/edge-smoke.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
