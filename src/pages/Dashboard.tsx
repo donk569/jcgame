@@ -792,6 +792,24 @@ function FeaturedWork({ game, onChanged }: { game: Game; onChanged: () => void }
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // 点外面 / 按 Esc 收起菜单：之前只能在点菜单项时关闭，窄屏下菜单压住内容会显得像「卡住」
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
 
   async function removeWork() {
     if (deleting) return;
@@ -878,7 +896,7 @@ function FeaturedWork({ game, onChanged }: { game: Game; onChanged: () => void }
             >
               编辑
             </Link>
-            <div className="relative ml-auto">
+            <div className="relative ml-auto" ref={menuRef}>
               <button
                 onClick={() => setMenuOpen((v) => !v)}
                 className="text-muted hover:text-bone"
@@ -888,7 +906,7 @@ function FeaturedWork({ game, onChanged }: { game: Game; onChanged: () => void }
                 <DotsThree size={18} weight="bold" />
               </button>
               {menuOpen && (
-                <div className="absolute right-0 top-8 z-20 w-36 border border-line bg-ink-850 py-1 shadow-lg">
+                <div className="absolute right-0 top-full z-30 mt-2 w-36 max-w-[calc(100vw-2.5rem)] border border-line bg-ink-850 py-1 shadow-lg">
                   <Link
                     to={`/upload?edit=${encodeURIComponent(game.slug)}`}
                     className="block px-3 py-2 text-[12.5px] text-bone-dim hover:bg-ink-700"
