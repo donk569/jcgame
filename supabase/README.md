@@ -107,4 +107,12 @@ VITE_DATA_SOURCE=remote
 
 部署工作台通知前，在上述增量 SQL 之后执行 [notifications.sql](notifications.sql)。通知从迁移后产生，覆盖作品审核结果、玩家留言和开发者首次回复。登录用户只能读取自己的通知及更新其已读状态。
 
+之后还要跑两个运维/约束脚本（都可重复执行）：
+
+- [storage-policies.sql](storage-policies.sql)：`games` 公开桶的写入策略（缺了会让上传封面直接 403）
+- [boundary-constraints.sql](boundary-constraints.sql)：长度/格式/协议类 CHECK 约束，把「前端挡了但库里没挡」的口子补上
+- [pg-cron-fallback.sql](pg-cron-fallback.sql)：库内每日备份快照 + 保活（GitHub Actions 的 cron 在本仓库不触发，见 `PROJECT-STATUS.md` 第五节）
+
+改完库可以用 `npx supabase db query --remote=<ref> --yes -f supabase/boundary-tests.sql` 跑一遍边界回归（13 条越界写入，全部回滚，期望 13/13 符合预期）。
+
 上线验收建议用测试账号分别走提交、审前不可见、过审、可玩或下载、举报和撤下。统计记录迁移后产生的活动，历史累计值与新近趋势使用各自的数据来源。
