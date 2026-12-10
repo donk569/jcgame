@@ -94,6 +94,11 @@ function setTitle(html, title) {
 let count = 0;
 for (const game of games) {
   if (!game?.slug) continue;
+  // slug 会直接当目录名用，形状不对就跳过（库里有 CHECK，这里再挡一道，避免 ../ 写出 dist）
+  if (!/^[a-z0-9][a-z0-9-]{1,63}$/.test(game.slug)) {
+    console.warn(`跳过非法 slug：${game.slug}`);
+    continue;
+  }
   const title = `${game.titleCn} — JCGame`;
   const description = game.tagline || `在 JCGame 试玩或下载《${game.titleCn}》`;
   const image = absoluteAsset(game.keyart ?? game.cover);
@@ -123,4 +128,39 @@ for (const game of games) {
   count += 1;
 }
 
-console.log(`预渲染完成：${count} 个游戏详情页（base=${BASE || '/'}，站点=${SITE_URL}）`);
+/* ------------------------------------------------------------------ */
+/* 静态路由：给每个固定路径生成一份 index.html                        */
+/*                                                                     */
+/* GitHub Pages 对「没有实体文件的路径」返回 404（虽然仍会渲染 SPA）。  */
+/* 直接分享 /explore、/me 这类链接时，爬虫和预览卡片拿到的是 404。      */
+/* 生成 explore/index.html 之后，/explore 会被 301 到 /explore/ 并返回 */
+/* 200，同时每个页面有自己的 title / description。                     */
+/* 注意：/creator/<handle> 是动态路径，没法逐个预渲染。                */
+/* ------------------------------------------------------------------ */
+const staticRoutes = [
+  { path: 'explore', title: '探索游戏 — JCGame', description: '按分类、引擎、标签筛选，找到下一个想玩的独立游戏。' },
+  { path: 'login', title: '登录 — JCGame', description: '登录后可以收藏作品、留言、发布游戏。' },
+  { path: 'register', title: '注册 — JCGame', description: '注册一个 JCGame 账号，发布你的独立游戏。' },
+  { path: 'upload', title: '发布游戏 — JCGame', description: '上传封面、截图与安装包，提交审核后公开展示。' },
+  { path: 'me', title: '工作台 — JCGame', description: '管理你的作品、草稿、留言与账号设置。' },
+  { path: 'moderation', title: '作品审核 — JCGame', description: '审核队列与举报处理。' },
+  { path: 'reset-password', title: '重置密码 — JCGame', description: '通过邮件链接重置 JCGame 账号密码。' },
+];
+
+let staticCount = 0;
+for (const route of staticRoutes) {
+  const url = `${SITE_URL}${BASE}/${route.path}/`;
+  let html = template;
+  html = setTitle(html, route.title);
+  html = setMeta(html, 'name', 'description', route.description);
+  html = setMeta(html, 'property', 'og:title', route.title);
+  html = setMeta(html, 'property', 'og:description', route.description);
+  html = setMeta(html, 'property', 'og:url', url);
+  html = html.replace('</head>', `  <link rel="canonical" href="${escapeHtml(url)}" />\n  </head>`);
+  const dir = join(DIST, route.path);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'index.html'), html);
+  staticCount += 1;
+}
+
+console.log(`预渲染完成：${count} 个游戏详情页 + ${staticCount} 个固定路由（base=${BASE || '/'}，站点=${SITE_URL}）`);

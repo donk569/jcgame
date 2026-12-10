@@ -27,6 +27,14 @@ const desktopPlatforms = ['Windows', 'macOS', 'Linux'] as const;
 const engineOptions = [...getEngines().map((e) => e.name), 'GameMaker', 'RPG Maker', '其它引擎'];
 const steps = ['基本信息', '媒体', '运行与技术', '检查并发布'];
 
+/** 输入长度上限：和数据库 CHECK 约束保持一致，前端先挡一道，避免提交后才发现 */
+const TITLE_LIMIT = 60;
+const TAGLINE_LIMIT = 90;
+const ENGINE_LIMIT = 30;
+const VERSION_LIMIT = 24;
+const CHANGELOG_LIMIT = 500;
+const CATEGORY_LIMIT = 3;
+
 const initial = {
   title: '',
   titleEn: '',
@@ -173,17 +181,28 @@ export default function Upload() {
   const effectiveEngine = form.engine === '其它引擎' ? form.engineOther.trim() : form.engine;
   const guide = engineBuildGuide[form.engine];
 
-  const validate = (target: number) => {
+  /**
+   * 收集校验错误（纯函数，不改状态）。
+   * 发布和「下一步」共用这一份规则——之前这段逻辑在 publish() 里复制了一遍，
+   * 两处一旦不同步，就会出现「能点发布但提示的是旧规则」这种鬼问题。
+   */
+  const collectErrors = (target: number) => {
     const e: Record<string, string> = {};
     if (target >= 1) {
-      if (!form.title.trim()) e.title = '给游戏取个名字';
-      if (!form.tagline.trim()) e.tagline = '用一句话说清它是什么';
-      else if (form.tagline.length > 90) e.tagline = '简介控制在 90 字以内';
+      const title = form.title.trim();
+      if (!title) e.title = '给游戏取个名字';
+      else if (title.length > TITLE_LIMIT) e.title = `名称控制在 ${TITLE_LIMIT} 字以内`;
+      if (form.titleEn.trim().length > TITLE_LIMIT) e.titleEn = `英文名控制在 ${TITLE_LIMIT} 字以内`;
+      const tagline = form.tagline.trim();
+      if (!tagline) e.tagline = '用一句话说清它是什么';
+      else if (tagline.length > TAGLINE_LIMIT) e.tagline = `简介控制在 ${TAGLINE_LIMIT} 字以内`;
       if (form.cats.length === 0) e.cats = '至少选一个分类';
+      else if (form.cats.length > CATEGORY_LIMIT) e.cats = `最多选 ${CATEGORY_LIMIT} 个分类`;
     }
     if (target >= 2 && !form.cover?.file && !form.cover?.url) e.cover = '封面是玩家第一眼看到的东西，必须上传';
     if (target >= 3) {
       if (!effectiveEngine) e.engine = '选择或填写你用的引擎';
+      else if (effectiveEngine.length > ENGINE_LIMIT) e.engine = `引擎名控制在 ${ENGINE_LIMIT} 字以内`;
       if (form.runMode === 'web') {
         if (!getGameLaunchUrl(form.launchUrl.trim(), window.location.origin)) e.launchUrl = '填写可嵌入的独立 HTTPS 运行地址';
       } else {
@@ -198,7 +217,14 @@ export default function Upload() {
         if (form.platforms.length !== 1) e.platforms = '每个安装包需要对应一个平台';
       }
       if (!form.version.trim()) e.version = '填一个版本号，例如 1.0.0';
+      else if (form.version.trim().length > VERSION_LIMIT) e.version = `版本号控制在 ${VERSION_LIMIT} 字以内`;
+      if (form.changelog.length > CHANGELOG_LIMIT) e.changelog = `更新说明控制在 ${CHANGELOG_LIMIT} 字以内`;
     }
+    return e;
+  };
+
+  const validate = (target: number) => {
+    const e = collectErrors(target);
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -219,41 +245,19 @@ export default function Upload() {
 
   async function publish() {
     if (submissionInProgress.current) return;
-    if (!validate(3)) {
+    const errorsNow = collectErrors(3);
+    if (Object.keys(errorsNow).length > 0) {
       // 把用户引导回第一个有错误的步骤，并提示具体原因
-      const e: Record<string, string> = {};
-      // 重新跑一次拿到最新 errors（validate 已经 setErrors 了，但这里需要同步值）
-      if (!form.title.trim()) e.title = '给游戏取个名字';
-      if (!form.tagline.trim()) e.tagline = '用一句话说清它是什么';
-      else if (form.tagline.length > 90) e.tagline = '简介控制在 90 字以内';
-      if (form.cats.length === 0) e.cats = '至少选一个分类';
-      if (!form.cover?.file && !form.cover?.url) e.cover = '封面是玩家第一眼看到的东西，必须上传';
-      if (!effectiveEngine) e.engine = '选择或填写你用的引擎';
-      if (form.runMode === 'web') {
-        if (!getGameLaunchUrl(form.launchUrl.trim(), window.location.origin)) e.launchUrl = '填写可嵌入的独立 HTTPS 运行地址';
-      } else {
-        const external = form.downloadUrl.trim();
-        if (!form.build?.file && !form.build?.url && !external) {
-          e.build = '请选择安装包，或粘贴外部下载地址';
-        } else if (!form.build?.file && external && !isValidDownloadUrl(external)) {
-          e.downloadUrl = '请填写 http/https 开头的直链地址';
-        } else if (form.build?.file && !/\.(zip|7z|exe|msi|dmg|tar\.gz)$/i.test(form.build.name)) {
-          e.build = '不支持这个文件格式';
-        }
-        if (form.platforms.length !== 1) e.platforms = '每个安装包需要对应一个平台';
-      }
-      if (!form.version.trim()) e.version = '填一个版本号，例如 1.0.0';
-      const keys = Object.keys(e);
-      if (keys.length > 0) {
-        const firstKey = keys[0];
-        const step0Fields = ['title', 'tagline', 'cats'];
-        const step1Fields = ['cover'];
-        const targetStep = step0Fields.includes(firstKey) ? 0 : step1Fields.includes(firstKey) ? 1 : 2;
-        toast.push(e[firstKey], 'error');
-        setDir(-1);
-        setStep(targetStep);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      setErrors(errorsNow);
+      const keys = Object.keys(errorsNow);
+      const firstKey = keys[0];
+      const step0Fields = ['title', 'titleEn', 'tagline', 'cats'];
+      const step1Fields = ['cover'];
+      const targetStep = step0Fields.includes(firstKey) ? 0 : step1Fields.includes(firstKey) ? 1 : 2;
+      toast.push(errorsNow[firstKey], 'error');
+      setDir(-1);
+      setStep(targetStep);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     const ownerId = store.backendUserId;
@@ -389,7 +393,18 @@ export default function Upload() {
       setPublished(true);
       window.scrollTo({ top: 0 });
     } catch (error) {
-      toast.push(error instanceof Error ? error.message : '提交失败。请确认网络和文件大小后重试。');
+      const raw = error instanceof Error ? error.message : String(error ?? '');
+      if (/duplicate key|23505/i.test(raw)) {
+        // slug 撞了（重试/并发）：换一个新链接，让用户再点一次即可
+        submissionId.current = undefined;
+        toast.push('作品链接已被占用，已为你换一个新链接，请再点一次发布', 'error');
+      } else if (/violates check constraint|23514/i.test(raw)) {
+        toast.push('有字段超出允许范围（名称/简介/分类等），检查后再试', 'error');
+      } else if (/Failed to fetch|NetworkError|network|timeout|aborted/i.test(raw)) {
+        toast.push('网络中断，提交没有完成，请检查网络后重试', 'error');
+      } else {
+        toast.push(raw || '提交失败。请确认网络和文件大小后重试。', 'error');
+      }
     } finally {
       submissionInProgress.current = false;
       setSubmitting(false);
@@ -527,18 +542,21 @@ export default function Upload() {
                           id="title"
                           className="input"
                           value={form.title}
+                          maxLength={TITLE_LIMIT}
                           onChange={(e) => set('title', e.target.value)}
                           placeholder="例如：霓虹漂移"
                           aria-invalid={Boolean(errors.title)}
                         />
                       </Field>
-                      <Field label="英文名" hint="可留空，展示在标题下方；填了会用在作品链接上（/game/dash-dash/）" htmlFor="titleEn">
+                      <Field label="英文名" hint="可留空，展示在标题下方；填了会用在作品链接上（/game/dash-dash/）" htmlFor="titleEn" error={errors.titleEn}>
                         <input
                           id="titleEn"
                           className="input"
                           value={form.titleEn}
+                          maxLength={TITLE_LIMIT}
                           onChange={(e) => set('titleEn', e.target.value)}
                           placeholder="Neon Drift"
+                          aria-invalid={Boolean(errors.titleEn)}
                         />
                       </Field>
                     </div>
@@ -574,7 +592,7 @@ export default function Upload() {
                             onClick={() => {
                               if (form.cats.includes(c.name))
                                 set('cats', form.cats.filter((x) => x !== c.name));
-                              else if (form.cats.length < 3) set('cats', [...form.cats, c.name]);
+                              else if (form.cats.length < CATEGORY_LIMIT) set('cats', [...form.cats, c.name]);
                             }}
                           >
                             {c.name}
@@ -751,6 +769,7 @@ export default function Upload() {
                         <input
                           className="input mono"
                           value={form.version}
+                          maxLength={VERSION_LIMIT}
                           onChange={(e) => set('version', e.target.value)}
                           placeholder="1.0.0"
                           aria-invalid={Boolean(errors.version)}
@@ -759,12 +778,14 @@ export default function Upload() {
                     </div>
 
                     {form.engine === '其它引擎' && (
-                      <Field label="引擎名称" hint="随便填，平台不会限制">
+                      <Field label="引擎名称" hint="随便填，平台不会限制" error={errors.engine}>
                         <input
                           className="input"
                           value={form.engineOther}
+                          maxLength={ENGINE_LIMIT}
                           onChange={(e) => set('engineOther', e.target.value)}
                           placeholder="例如：自研引擎、Love2D、Bevy"
+                          aria-invalid={Boolean(errors.engine)}
                         />
                       </Field>
                     )}
@@ -858,12 +879,14 @@ export default function Upload() {
                       </>
                     )}
 
-                    <Field label="更新说明" hint="这次改了什么，一行一条">
+                    <Field label="更新说明" hint="这次改了什么，一行一条" error={errors.changelog}>
                       <textarea
                         className="textarea"
                         value={form.changelog}
+                        maxLength={CHANGELOG_LIMIT}
                         onChange={(e) => set('changelog', e.target.value)}
                         placeholder={'新增第 13 条赛道\n修复手柄断连后无法重连'}
+                        aria-invalid={Boolean(errors.changelog)}
                       />
                     </Field>
                   </div>

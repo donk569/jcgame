@@ -52,6 +52,9 @@ const EMPTY: PersistedState = {
 /** 有真后端时，用户身份只认 Supabase session，绝不相信 localStorage 里的 user。 */
 const TRUST_LOCAL_USER = !auth.HAS_BACKEND;
 
+/** 会话确认的最长等待时间：超时按「未登录」处理，避免断网时首屏永久卡住 */
+const SESSION_TIMEOUT = 4000;
+
 function load(): PersistedState {
   try {
     // 兼容 v1（只有三个数组）
@@ -131,6 +134,11 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   // Supabase 会话：登录后把 user_id 记下来，写操作同步落库
   useEffect(() => {
     let alive = true;
+    // getSession 在断网时可能一直不 settle（刷新 token 会挂住），
+    // 不设上限的话 RequireAuth 会永远停在「正在确认登录状态…」。
+    const timeout = window.setTimeout(() => {
+      if (alive) setAuthReady(true);
+    }, SESSION_TIMEOUT);
     void auth.getSession().then((u) => {
       if (!alive) return;
       if (u) {
@@ -139,8 +147,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         setState((prev) => ({ ...prev, user: { handle: u.handle, name: u.name } }));
         void hydrate(u.id);
       }
-    }).finally(() => {
-      if (alive) setAuthReady(true);
+    }).catch(() => undefined).finally(() => {
+      if (!alive) return;
+      window.clearTimeout(timeout);
+      setAuthReady(true);
     });
     const off = auth.onAuthChange((u) => {
       if (!alive) return;

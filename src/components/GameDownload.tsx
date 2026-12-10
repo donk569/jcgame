@@ -14,7 +14,10 @@ export function GameDownload({ game, onDownload }: { game: Game; onDownload: () 
   const extension = /\.(exe|msi|zip|7z|tar\.gz|dmg)(?:$|[?#])/i.exec(build.fileName || build.file)?.[1]?.toLowerCase();
   const isInstaller = extension === 'exe' || extension === 'msi';
   const hasDesktopShortcut = build.desktopShortcut || (game.slug === 'rooftop-dash' && game.version === '0.9.0');
-  const archive = isInstaller && build.archiveFallback?.file.startsWith('https://')
+  // 库里的 download 是 jsonb，字段可能缺（历史数据/手工改库），这里一律当不可信数据处理
+  const archive = isInstaller
+    && typeof build.archiveFallback?.file === 'string'
+    && build.archiveFallback.file.startsWith('https://')
     ? build.archiveFallback
     : undefined;
   const isArchive = extension === 'zip' || extension === '7z' || extension === 'tar.gz';

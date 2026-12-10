@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { FunnelSimple, MagnifyingGlass, X } from '@phosphor-icons/react';
 import { CatalogTile } from '@/components/GameCard';
-import { useGames, useCategories, useEngines } from '@/hooks/useData';
+import { useGames, useCategories, useEngines, useRemoteData } from '@/hooks/useData';
 
 const sorts = [
   { value: 'recommended', label: '推荐' },
@@ -40,6 +40,7 @@ const FilterButton = ({
 
 export default function Explore() {
   const games = useGames();
+  const { error: remoteError, loaded: remoteLoaded } = useRemoteData();
   const allTags = useMemo(() => [...new Set(games.flatMap((game) => game.tags))].sort(), [games]);
   const categories = useCategories();
   const engines = useEngines();
@@ -48,7 +49,9 @@ export default function Explore() {
   const [sheet, setSheet] = useState(false);
   const sheetRef = useRef<HTMLDialogElement>(null);
   const openFilters = () => {
-    sheetRef.current?.showModal();
+    // 连点两下 / StrictMode 重复挂载时，showModal 会抛 InvalidStateError
+    const element = sheetRef.current;
+    if (element && !element.open) element.showModal();
     setSheet(true);
   };
   const closeFilters = () => sheetRef.current?.close();
@@ -58,7 +61,9 @@ export default function Explore() {
   const engine = params.get('engine') ?? '';
   const mode = params.get('mode') ?? '';
   const tag = params.get('tag') ?? '';
-  const sort = params.get('sort') ?? 'recommended';
+  // URL 里的 sort 是用户可改的，非法值会让下拉框显示空白，这里收敛到已知值
+  const rawSort = params.get('sort') ?? 'recommended';
+  const sort = sorts.find((s) => s.value === rawSort)?.value ?? 'recommended';
 
   const setParam = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -165,9 +170,24 @@ export default function Explore() {
 
       {filtered.length === 0 ? (
         <div className="inner-empty">
-          <h2>暂无匹配的游戏</h2>
-          <p>换个关键词，或减少筛选条件。</p>
-          <button className="btn btn-ghost btn-sm" onClick={clearAll}>清空筛选</button>
+          {remoteError ? (
+            <>
+              <h2>暂时读不到作品</h2>
+              <p>网络或数据服务暂时不可用，作品本身还在，稍后重试即可。</p>
+              <button className="btn btn-ghost btn-sm" onClick={() => window.location.reload()}>重新加载</button>
+            </>
+          ) : !remoteLoaded ? (
+            <>
+              <h2>正在加载作品…</h2>
+              <p>首次打开需要几秒，稍等一下。</p>
+            </>
+          ) : (
+            <>
+              <h2>暂无匹配的游戏</h2>
+              <p>换个关键词，或减少筛选条件。</p>
+              <button className="btn btn-ghost btn-sm" onClick={clearAll}>清空筛选</button>
+            </>
+          )}
         </div>
       ) : (
         <>

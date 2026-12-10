@@ -5,7 +5,7 @@ import { setMyGameState } from '@/api/manage';
 import { useToast } from '@/components/Toast';
 import { useAppStore } from '@/store/AppStore';
 
-const statuses = { pending: '待审核', approved: '已通过', rejected: '未通过', hidden: '已下架' };
+const statuses: Record<string, string> = { pending: '待审核', approved: '已通过', rejected: '未通过', hidden: '已下架' };
 
 export function MySubmissions() {
   const { backendUserId } = useAppStore();
@@ -51,7 +51,7 @@ export function MySubmissions() {
         {submissions.map((entry) => (
           <li key={entry.slug} className="py-3">
             <p className="flex flex-wrap justify-between gap-3 text-sm">
-              <strong>{entry.title}</strong><span className="text-warm">{statuses[entry.status]}</span>
+              <strong>{entry.title}</strong><span className="text-warm">{statuses[entry.status] ?? entry.status}</span>
             </p>
             {entry.note && <p className="mt-1 text-sm text-muted">{entry.note}</p>}
             {(entry.status === 'rejected' || entry.status === 'hidden') && (

@@ -28,7 +28,7 @@ import NotFound from './NotFound';
 export default function GameDetail() {
   const { slug } = useParams();
   const [params, setParams] = useSearchParams();
-  const { game, isLoading } = useGame(slug);
+  const { game, isLoading, failed } = useGame(slug);
   const games = useGames();
   const creator = useCreator(game?.studio.handle);
   const toast = useToast();
@@ -70,7 +70,21 @@ export default function GameDetail() {
   }, [game, games]);
 
   if (isLoading) return <p className="wrap inner-page text-muted" role="status">正在加载游戏信息…</p>;
-  if (!game) return <NotFound />;
+  // 查不到时区分两种情况：后端/网络故障不该让玩家以为作品被删了
+  if (!game) {
+    if (failed) {
+      return (
+        <div className="wrap inner-page py-20">
+          <h1 className="serif-title text-[24px]">暂时读不到这个作品</h1>
+          <p className="mt-3 text-[13.5px] text-muted">可能是网络或数据服务暂时不可用，作品本身还在。</p>
+          <button type="button" className="btn btn-ghost btn-sm mt-5" onClick={() => window.location.reload()}>
+            重新加载
+          </button>
+        </div>
+      );
+    }
+    return <NotFound />;
+  }
 
   const shots = game.shots?.length ? game.shots : [game.cover];
   const isWeb = game.runMode === 'web';

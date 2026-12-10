@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { LogoMark } from '@/components/Logo';
 import { exchangeOAuthCode, friendlyAuthError } from '@/api/auth';
+import { safeRedirect } from '@/lib/redirect';
 
 export default function AuthCallback() {
   const navigate = useNavigate();
@@ -19,7 +20,7 @@ export default function AuthCallback() {
     done.current = true;
 
     const code = params.get('code');
-    const from = params.get('from') || '/me';
+    const from = safeRedirect(params.get('from'));
     const authError = params.get('error_description') || params.get('error');
 
     if (authError) {

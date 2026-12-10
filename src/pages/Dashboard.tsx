@@ -744,8 +744,16 @@ export default function Dashboard() {
                         onClick={async () => {
                           setDeactivateBusy(true);
                           try {
-                            if (backendUserId) {
-                              await Promise.all(mine.map((g) => setMyGameState(g.slug, 'hidden')));
+                            if (backendUserId && mine.length > 0) {
+                              // 逐条下架：一条失败不该让其余成功的结果白做，也不该直接把人踢下线
+                              const results = await Promise.allSettled(
+                                mine.map((g) => setMyGameState(g.slug, 'hidden')),
+                              );
+                              const failed = results.filter((r) => r.status === 'rejected').length;
+                              if (failed > 0) {
+                                toast.push(`${failed} 款作品没能下架，已保留登录状态，请重试`, 'error');
+                                return;
+                              }
                             }
                             await store.signOut();
                             store.logout();

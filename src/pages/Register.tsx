@@ -6,6 +6,7 @@ import { LogoMark } from '@/components/Logo';
 import SliderCaptcha from '@/components/SliderCaptcha';
 import { useAppStore } from '@/store/AppStore';
 import { HAS_BACKEND, passwordError, friendlyAuthError, emailHasVerifiedAccount } from '@/api/auth';
+import { safeRedirect } from '@/lib/redirect';
 
 // 邮箱格式校验：本地部分不含空格、不能连续点/首尾点；域名含点且顶级域至少 2 位字母。
 const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
@@ -44,7 +45,7 @@ export default function Register() {
   const [notice, setNotice] = useState('');
   const [countdown, setCountdown] = useState(0);
 
-  const from = params.get('from') || '/me';
+  const from = safeRedirect(params.get('from'));
   const finish = () => navigate(from, { replace: true });
 
   useEffect(() => {

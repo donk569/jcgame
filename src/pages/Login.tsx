@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { LogoMark } from '@/components/Logo';
 import { useAppStore } from '@/store/AppStore';
 import { HAS_BACKEND, friendlyAuthError } from '@/api/auth';
+import { safeRedirect } from '@/lib/redirect';
 
 /** 登录页：简洁高效，快速返回游戏世界。注册是独立页面 /register。 */
 export default function Login() {
@@ -20,7 +21,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
-  const from = params.get('from') || '/me';
+  const from = safeRedirect(params.get('from'));
   const finish = () => navigate(from, { replace: true });
 
   const submit = async (e: React.FormEvent) => {

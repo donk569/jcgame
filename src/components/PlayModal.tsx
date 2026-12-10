@@ -25,7 +25,8 @@ export function PlayModal({
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
-    element.showModal();
+    // 重复挂载（StrictMode / 快速连点）时 showModal 会抛 InvalidStateError
+    if (!element.open) element.showModal();
     const onFullscreen = () => setFullscreen(document.fullscreenElement === element);
     document.addEventListener('fullscreenchange', onFullscreen);
     return () => {

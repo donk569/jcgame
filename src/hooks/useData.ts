@@ -42,21 +42,23 @@ export function useGame(slug: string | undefined) {
   const games = useGames();
   const localGame = useMemo(() => games.find((game) => game.slug === slug), [games, slug]);
   const needsLookup = USE_REMOTE && Boolean(slug) && !localGame;
-  const [resolved, setResolved] = useState<{ slug: string; game?: Game }>();
+  // failed 用于区分「真的没有这个作品」和「网络/后端出问题查不到」，
+  // 否则一次超时就会把用户送到 404 页面。
+  const [resolved, setResolved] = useState<{ slug: string; game?: Game; failed?: boolean }>();
 
   useEffect(() => {
     if (!needsLookup || !slug) return;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => {
       controller.abort();
-      setResolved({ slug });
+      setResolved({ slug, failed: true });
     }, 5000);
     fetchGameBySlug(slug, controller.signal).then(
       (game) => {
         if (!controller.signal.aborted) setResolved({ slug, game });
       },
       () => {
-        if (!controller.signal.aborted) setResolved({ slug });
+        if (!controller.signal.aborted) setResolved({ slug, failed: true });
       },
     ).finally(() => window.clearTimeout(timeout));
     return () => {
@@ -66,7 +68,11 @@ export function useGame(slug: string | undefined) {
   }, [needsLookup, slug]);
 
   const lookedUp = resolved?.slug === slug ? resolved : undefined;
-  return { game: localGame ?? lookedUp?.game, isLoading: needsLookup && !lookedUp };
+  return {
+    game: localGame ?? lookedUp?.game,
+    isLoading: needsLookup && !lookedUp,
+    failed: Boolean(lookedUp?.failed),
+  };
 }
 
 export function useCreator(handle: string | undefined) {
