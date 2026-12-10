@@ -64,3 +64,23 @@ cd site && git add -A && git commit -m "deploy: xxx" && git push -f origin gh-pa
 
 推送 GitHub 需走代理：`git -c http.proxy=http://127.0.0.1:7897 push ...`。
 
+**2026-12-10 补充**：`git push -f` 走这个代理会 `RPC failed; curl 52/56`（直连也被拦），但**普通快进推送正常**。gh-pages 只要远端是本地祖先就别加 `-f`。
+
+---
+
+## 五、运维定时任务（2026-12-10 实测结论）
+
+**结论：本仓库的 GitHub Actions cron 完全不触发。** 三个 workflow（保活/备份/探活）`state=active`、YAML 与 GitHub 上的文件内容一致、Actions 已启用、仓库 public、默认分支 main，但 `actions/runs?event=schedule` 的 `total_count` 恒为 0：
+
+- 12-09 18:43 UTC（备份）、12-09 22:07 UTC（探活）、12-10 02:17 UTC（保活）三个窗口全错过；
+- 12-10 另推一个 `*/10 * * * *` 探针，07:00 UTC 边界过后 8 分钟仍无 run，探针已删。
+
+所以这三条目前**只有手动 `workflow_dispatch` 跑过**，等于备份从未真正落过 artifact。
+
+**兜底方案**：`supabase/pg-cron-fallback.sql` —— 把备份与保活搬进数据库（`pg_cron` + `pg_net`），不再依赖 GitHub：
+
+- 每天 18:43 UTC 把 games/creators/comments/profiles/user_games/follows/drafts/game_reports 快照成 jsonb 存进 `public.backup_snapshots`，保留 30 天（RLS 开启，anon/authenticated 全无权限）；
+- 每天 02:17 UTC 用 `pg_net` 打一次自己的 REST 接口，制造真实 API 活动防止项目被暂停。
+
+**需要手动执行一次**：Supabase Dashboard → SQL Editor 整份粘贴运行（可重复执行）。探活依赖真实浏览器请求，库里做不了，仍留在 GitHub Actions。
+
