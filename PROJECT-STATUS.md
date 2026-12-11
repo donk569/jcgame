@@ -121,5 +121,18 @@ cd site && git add -A && git commit -m "deploy: xxx" && git push -f origin gh-pa
 
 ### 验证
 
-`npm run smoke:edge`（新增，`scripts/edge-smoke.mjs`）打真实站点跑 13 项：首页数据、非法筛选、404 页、390px 溢出、断网三页错误态、断网 `/me` 不卡死。2026-12-10 实测 **13/13 通过**，线上 bundle `index-DxRbWb4U.js`。
+`npm run smoke:edge`（新增，`scripts/edge-smoke.mjs`）打真实站点跑 15 项：首页数据、非法筛选、404 页、390px 溢出、断网三页错误态、断网 `/me` 不卡死、注册页滑块键盘可调、灯箱 Esc 关闭。2026-12-11 实测 **15/15 通过**，线上 bundle `index-BSmT16j-.js`。
+
+**完整清单见 [`docs/EDGE-CASES.md`](docs/EDGE-CASES.md)**：11 个模块 100+ 条，区分 ✅已处理 / 🟡部分 / ⚠️按设计不做 / ❌未做。
+
+### 交互闭环（2026-12-11）
+
+按钮静态扫描（`button` / `a` / `Link` 缺 onClick / href / type=submit）后，真正的两个洞是**流程没闭环**而不是按钮没事件：
+
+- 「关注」写入 `store.following` 和 `follows` 表，但工作台没有任何地方展示 → 新增「关注」tab（列表 + 作品数 + 取消关注）
+- 收藏/点赞列表按「当前已上架」过滤，作品下架后凭空少一条且无法清理 → 列出「已下架或被删除」并允许移除
+- 未登录点收藏/点赞/关注只写 localStorage，刷新即丢且提示「已收藏」→ 改为提示登录
+- 滑块验证只能拖：键盘用户过不了注册 → 方向键 + Enter + `role="slider"`
+- 灯箱只能点 X：→ Esc / ←→ / 点背景，锁背景滚动
+
 
