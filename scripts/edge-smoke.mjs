@@ -125,6 +125,48 @@ for (const [label, path] of [['首页', '/'], ['探索页', '/explore'], ['详�
   await page.close();
 }
 
+/* 7. 注册页滑块键盘可达 */
+{
+  const { page } = await open();
+  await page.goto(`${BASE}/register`, { waitUntil: 'networkidle2', timeout: 60000 });
+  await page.waitForFunction(
+    () => {
+      const el = document.querySelector('[role="slider"]');
+      return Boolean(el) && !el.hasAttribute('disabled');
+    },
+    { timeout: 15000 },
+  ).catch(() => null);
+  const read = () => page.evaluate(() => Number(document.querySelector('[role="slider"]')?.getAttribute('aria-valuenow') ?? -1));
+  const before = await read();
+  await page.focus('[role="slider"]').catch(() => null);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await sleep(200);
+  const after = await read();
+  check('注册页滑块可用方向键微调', before >= 0 && after > before, `${before} → ${after}`);
+  await page.close();
+}
+
+/* 8. 灯箱：打开后用 Esc 关闭 */
+{
+  const { page } = await open();
+  await page.goto(`${BASE}/game/dash-dash/`, { waitUntil: 'networkidle2', timeout: 60000 });
+  await sleep(2500);
+  const clicked = await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === '放大看');
+    btn?.click();
+    return Boolean(btn);
+  });
+  await sleep(600);
+  const dialogSel = '[role="dialog"][aria-modal="true"]';
+  const before = await page.evaluate((sel) => Boolean(document.querySelector(sel)), dialogSel);
+  await page.keyboard.press('Escape');
+  await sleep(600);
+  const after = await page.evaluate((sel) => Boolean(document.querySelector(sel)), dialogSel);
+  check('灯箱可打开并用 Esc 关闭', clicked && before && !after, `open=${before} after=${after}`);
+  await page.close();
+}
+
 await browser.close();
 
 const failed = results.filter((r) => !r.ok);

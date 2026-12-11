@@ -23,6 +23,7 @@ import { useAppStore } from '@/store/AppStore';
 import { formatBytes, formatCount } from '@/lib/format';
 import { useDocumentMeta } from '@/lib/pageMeta';
 import { useGame, useCreator, useGames } from '@/hooks/useData';
+import { HAS_BACKEND } from '@/api/supabase';
 import NotFound from './NotFound';
 
 export default function GameDetail() {
@@ -35,6 +36,8 @@ export default function GameDetail() {
   const store = useAppStore();
   const saved = slug ? store.isSaved(slug) : false;
   const liked = slug ? store.isLiked(slug) : false;
+  /** 只在本次会话里点过赞才给数字 +1（服务端聚合值已包含历史那一票） */
+  const [likedLocally, setLikedLocally] = useState(false);
 
   useDocumentMeta({
     title: game ? `${game.titleCn} — JCGame` : undefined,
@@ -55,6 +58,24 @@ export default function GameDetail() {
       setParams(params, { replace: true });
     }
   }, [params, setParams, game, launchUrl]);
+
+  // 灯箱：Esc 关闭、左右方向键翻页、锁住背景滚动
+  useEffect(() => {
+    if (!lightbox) return;
+    const total = game?.shots?.length ? game.shots.length : 1;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLightbox(false);
+      else if (event.key === 'ArrowLeft' && total > 1) setShot((i) => (i - 1 + total) % total);
+      else if (event.key === 'ArrowRight' && total > 1) setShot((i) => (i + 1) % total);
+    };
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [lightbox, game]);
 
   const related = useMemo(() => {
     if (!game) return [];
@@ -104,6 +125,11 @@ export default function GameDetail() {
       <motion.button
         whileTap={{ scale: 0.92 }}
         onClick={() => {
+          // 未登录时点了只会写进 localStorage，刷新 / 登录后就被覆盖 —— 属于「假成功」，先拦住
+          if (HAS_BACKEND && !store.backendUserId) {
+            toast.push('登录后才能收藏');
+            return;
+          }
           const on = slug ? store.toggleSaved(slug) : false;
           toast.push(on ? '已收藏，去工作台看' : '已取消收藏', 'ok');
         }}
@@ -118,7 +144,11 @@ export default function GameDetail() {
       <motion.button
         whileTap={{ scale: 0.92 }}
         onClick={() => {
-          if (slug) store.toggleLiked(slug);
+          if (HAS_BACKEND && !store.backendUserId) {
+            toast.push('登录后才能点赞');
+            return;
+          }
+          if (slug) setLikedLocally(store.toggleLiked(slug));
         }}
         className="btn btn-ghost h-[46px] gap-2 px-4"
         aria-pressed={liked}
@@ -131,7 +161,8 @@ export default function GameDetail() {
         >
           <Heart size={17} weight={liked ? 'fill' : 'regular'} />
         </motion.span>
-        <span className="mono">{formatCount(game.likes + (liked ? 1 : 0))}</span>
+        {/* likes 是服务端聚合值，已经包含自己那一票；只有本次会话新点的赞才 +1 */}
+        <span className="mono">{formatCount(game.likes + (liked && likedLocally ? 1 : 0))}</span>
       </motion.button>
       <button onClick={share} className="btn btn-ghost btn-icon" aria-label="分享">
         <ShareNetwork size={17} />
@@ -409,6 +440,10 @@ export default function GameDetail() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            onClick={(event) => { if (event.target === event.currentTarget) setLightbox(false); }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${game.titleCn} 画面大图`}
           >
             <button
               className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-[2px] border border-line text-bone"

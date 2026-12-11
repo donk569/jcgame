@@ -51,6 +51,8 @@ export default function SliderCaptcha({ email, onVerified, onReset, resetSignal 
   const draggingRef = useRef(false);
   const currentXRef = useRef(0);
   const mountedRef = useRef(true);
+  /** 滑块获得焦点的时间：键盘操作时用来计算「操作耗时」 */
+  const focusAtRef = useRef(0);
 
   // 用 ref 固定父组件回调和 email 值：只提供最新值，绝不因输入变化触发重新加载
   const onVerifiedRef = useRef(onVerified);
@@ -256,6 +258,42 @@ export default function SliderCaptcha({ email, onVerified, onReset, resetSignal 
   const interactive = status === 'ready' || status === 'dragging';
   const canRefresh = status !== 'loading' && status !== 'checking';
 
+  /** 统一的位移入口（拖拽和键盘共用，负责夹到轨道范围内） */
+  const setSliderX = (value: number) => {
+    const next = Math.max(0, Math.min(W - pieceSize, value));
+    currentXRef.current = next;
+    setX(next);
+  };
+
+  /**
+   * 键盘操作：方向键微调（Shift 加速），Enter / 空格提交。
+   * 之前这个滑块只能用鼠标/触摸，键盘用户在注册页根本过不了人机验证。
+   */
+  const onHandleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (status !== 'ready' && status !== 'dragging') return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      if (!draggingRef.current) {
+        draggingRef.current = true;
+        // 耗时从「拿到焦点」算起，比 0ms 更接近真实操作
+        startTimeRef.current = focusAtRef.current || Date.now();
+        setStatus('dragging');
+      }
+      const step = event.shiftKey ? 12 : 3;
+      setSliderX(currentXRef.current + (event.key === 'ArrowRight' ? step : -step));
+      return;
+    }
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (!draggingRef.current) {
+        draggingRef.current = true;
+        startTimeRef.current = focusAtRef.current || Date.now();
+        setStatus('dragging');
+      }
+      void endDrag();
+    }
+  };
+
   return (
     <div className="select-none">
       <div className="mb-2 flex items-center justify-between">
@@ -333,8 +371,15 @@ export default function SliderCaptcha({ email, onVerified, onReset, resetSignal 
         </span>
         <button
           type="button"
-          aria-label="拖动验证滑块"
+          role="slider"
+          aria-label="拖动验证滑块，可用方向键微调后按回车提交"
+          aria-valuemin={0}
+          aria-valuemax={W - pieceSize}
+          aria-valuenow={Math.round(x)}
+          aria-valuetext={`已拖动 ${Math.round(x)} 像素`}
           disabled={!interactive}
+          onFocus={() => { focusAtRef.current = Date.now(); }}
+          onKeyDown={onHandleKeyDown}
           onMouseDown={(e) => { e.preventDefault(); beginDrag(e.clientX); }}
           onTouchStart={(e) => { e.preventDefault(); beginDrag(e.touches[0].clientX); }}
           className="absolute top-[3px] flex h-[30px] w-[38px] items-center justify-center rounded-[3px] border border-line text-ink-950 disabled:opacity-60"

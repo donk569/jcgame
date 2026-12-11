@@ -185,6 +185,13 @@ export async function fetchDrafts(): Promise<Draft[]> {
 
 export async function insertDraft(form: DraftForm, progress: number): Promise<void> {
   if (!supabase) return;
+  // 同名草稿覆盖：本地是按标题去重的，远端如果只 insert，
+  // 每点一次「保存草稿」就多一条同名草稿（RLS 保证只删自己的）
+  const title = form.title.trim();
+  if (title) {
+    const { error: clearError } = await supabase.from('drafts').delete().eq('title', title);
+    if (clearError) throw clearError;
+  }
   const { error } = await supabase.from('drafts').insert({
     title: form.title,
     payload: form,

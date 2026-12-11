@@ -7,6 +7,7 @@ import { useToast } from '@/components/Toast';
 import { useAppStore } from '@/store/AppStore';
 import { formatCount } from '@/lib/format';
 import { useCreator, useGamesByCreator } from '@/hooks/useData';
+import { HAS_BACKEND } from '@/api/supabase';
 import NotFound from './NotFound';
 
 function safeExternalUrl(raw?: string): string | null {
@@ -79,6 +80,11 @@ export default function Creator() {
                 whileTap={{ scale: 0.96 }}
                 className={`btn btn-sm ${following ? 'btn-ghost' : 'btn-primary'}`}
                 onClick={() => {
+                  // 未登录时写进 localStorage 的关注刷新就没了，直接提示登录
+                  if (HAS_BACKEND && !store.backendUserId) {
+                    toast.push('登录后才能关注开发者');
+                    return;
+                  }
                   const on = handle ? store.toggleFollowing(handle) : false;
                   toast.push(on ? `已关注 ${shown.name}` : '已取消关注', 'ok');
                 }}

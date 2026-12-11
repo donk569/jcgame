@@ -48,6 +48,7 @@ export function SiteHeader() {
       }
       if (e.key === 'Escape') {
         setInlineOpen(false);
+        setMenuOpen(false);
         setQ('');
       }
     };

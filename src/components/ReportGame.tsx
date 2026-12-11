@@ -47,7 +47,7 @@ export function ReportGame({ slug }: { slug: string }) {
               <textarea id="report-reason" className="input" rows={3} maxLength={500} required
                 value={reason} onChange={(event) => setReason(event.target.value)} />
               {status === 'error' && <p className="text-sm text-danger" role="alert">提交失败，请稍后重试。</p>}
-              <button className="btn btn-ghost btn-sm" disabled={busy || reason.trim().length < 3}>提交举报</button>
+              <button type="submit" className="btn btn-ghost btn-sm" disabled={busy || reason.trim().length < 3}>提交举报</button>
             </form>
           )}
         </>

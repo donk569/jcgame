@@ -14,7 +14,7 @@ import { supabase } from '@/api/supabase';
 import { MySubmissions } from '@/components/MySubmissions';
 import { NotificationInbox } from '@/components/NotificationInbox';
 import { formatBytes, formatCount } from '@/lib/format';
-import { useGames } from '@/hooks/useData';
+import { useGames, useCreators } from '@/hooks/useData';
 import { useAppStore } from '@/store/AppStore';
 
 const demoUser = getCurrentUser();
@@ -24,6 +24,7 @@ const tabs = [
   { key: 'drafts', label: '草稿' },
   { key: 'saved', label: '收藏' },
   { key: 'liked', label: '点赞' },
+  { key: 'following', label: '关注' },
   { key: 'notifications', label: '通知' },
   { key: 'profile', label: '资料' },
   { key: 'settings', label: '设置' },
@@ -64,6 +65,7 @@ export default function Dashboard() {
   const { backendUserId, refreshComments } = store;
   const canModerate = useCanModerate();
   const games = useGames();
+  const creators = useCreators();
   const [account, setAccount] = useState<{ id: string; email: string; joined: string }>();
   const currentAccount = account?.id === backendUserId ? account : undefined;
   const currentUser = store.user
@@ -145,6 +147,17 @@ export default function Dashboard() {
   // 收藏 / 点赞列表跟随全局状态，空列表时走页面里已有的空状态
   const saved = games.filter((g) => store.saved.includes(g.slug));
   const liked = games.filter((g) => store.liked.includes(g.slug));
+  // 收藏/点赞过、但现在已经查不到的作品：不能静默消失，要能让用户看清并取消
+  const savedGone = store.saved.filter((slug) => !games.some((g) => g.slug === slug));
+  const likedGone = store.liked.filter((slug) => !games.some((g) => g.slug === slug));
+  const following = store.following.map((handle) => {
+    const creator = creators.find((c) => c.handle === handle);
+    return {
+      handle,
+      name: creator?.name ?? handle,
+      works: games.filter((g) => g.studio.handle === handle).length,
+    };
+  });
 
   const fade = (delay: number) => ({
     initial: reduce ? false : { opacity: 0, y: 10 },
@@ -503,27 +516,28 @@ export default function Dashboard() {
         {tab === 'saved' && (
           <section>
             <SectionRule title="收藏" accent="var(--color-brand)" count={saved.length} />
-            {saved.length === 0 ? (
+            {saved.length === 0 && savedGone.length === 0 ? (
               <div className="mt-6 py-12 text-center">
                 <p className="text-[13px] text-muted">还没有收藏任何游戏。</p>
                 <Link to="/explore" className="link-underline mt-2 inline-block text-[12.5px] text-bone-dim hover:text-bone">
                   去探索页看看 →
                 </Link>
               </div>
-            ) : (
+            ) : saved.length > 0 && (
               <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
                 {saved.map((g) => (
                   <GamePost key={g.slug} game={g} ratio="portrait" />
                 ))}
               </div>
             )}
+            <GoneList slugs={savedGone} label="以下收藏的作品已下架或被删除" onRemove={(slug) => store.toggleSaved(slug)} />
           </section>
         )}
 
         {tab === 'liked' && (
           <section className="max-w-[860px]">
             <SectionRule title="点赞" accent="var(--color-warm)" count={liked.length} />
-            {liked.length === 0 && (
+            {liked.length === 0 && likedGone.length === 0 && (
               <p className="mt-6 py-10 text-center text-[13px] text-muted">
                 还没有点赞。喜欢的游戏点一下爱心就会出现在这里。
               </p>
@@ -550,6 +564,43 @@ export default function Dashboard() {
                 </Link>
               ))}
             </div>
+            <GoneList slugs={likedGone} label="以下点赞的作品已下架或被删除" onRemove={(slug) => store.toggleLiked(slug)} />
+          </section>
+        )}
+
+        {tab === 'following' && (
+          <section className="max-w-[860px]">
+            <SectionRule title="关注" accent="var(--color-teal)" count={following.length} />
+            {following.length === 0 ? (
+              <div className="mt-6 py-10 text-center">
+                <p className="text-[13px] text-muted">还没有关注任何开发者。</p>
+                <Link to="/explore" className="link-underline mt-2 inline-block text-[12.5px] text-bone-dim hover:text-bone">
+                  去探索页找找 →
+                </Link>
+              </div>
+            ) : (
+              <ul className="mt-1">
+                {following.map((item) => (
+                  <li key={item.handle} className="flex items-center gap-3 border-b border-line-soft py-3 last:border-0">
+                    <Link to={`/creator/${encodeURIComponent(item.handle)}`} className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] text-bone-dim transition-colors hover:text-bone">
+                        {item.name}
+                      </span>
+                      <span className="mono mt-1 block text-[10.5px] text-muted-dim">
+                        @{item.handle} · {item.works} 款作品
+                      </span>
+                    </Link>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm shrink-0"
+                      onClick={() => store.toggleFollowing(item.handle)}
+                    >
+                      取消关注
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         )}
 
@@ -961,6 +1012,34 @@ function FeaturedWork({ game, onChanged }: { game: Game; onChanged: () => void }
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 收藏/点赞里已经查不到的作品                                          */
+/* ------------------------------------------------------------------ */
+
+/** 作品下架或删除后，收藏列表里会凭空少一条；这里把它们列出来并允许移除 */
+function GoneList({ slugs, label, onRemove }: { slugs: string[]; label: string; onRemove: (slug: string) => void }) {
+  if (slugs.length === 0) return null;
+  return (
+    <div className="mt-6 border-t border-line-soft pt-4">
+      <p className="text-[11.5px] text-muted-dim">{label}</p>
+      <ul className="mt-2">
+        {slugs.map((slug) => (
+          <li key={slug} className="flex items-center gap-3 py-1.5">
+            <span className="mono min-w-0 flex-1 truncate text-[12px] text-muted">{slug}</span>
+            <button
+              type="button"
+              className="link-underline shrink-0 text-[12px] text-muted hover:text-bone"
+              onClick={() => onRemove(slug)}
+            >
+              移除
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
