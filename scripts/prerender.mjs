@@ -30,11 +30,11 @@ if (!existsSync(TEMPLATE)) {
 }
 
 // 数据源优先级：
-//   1. public/data/games-snapshot.json（npm run sync:games 生成，含镜像到站内的图片路径与创作者）
+//   1. scripts/games-snapshot.json（npm run sync:games 生成，含镜像到站内的图片路径与创作者）
 //   2. scripts/prerender-games.json（旧版精简快照，兼容）
 //   3. src/api/mock.ts（完全离线）
 const SNAPSHOT = join(ROOT, 'scripts/prerender-games.json');
-const FULL_SNAPSHOT = join(ROOT, 'public/data/games-snapshot.json');
+const FULL_SNAPSHOT = join(ROOT, 'scripts/games-snapshot.json');
 let games;
 let creators = [];
 if (existsSync(FULL_SNAPSHOT)) {
@@ -51,7 +51,7 @@ if (existsSync(FULL_SNAPSHOT)) {
     updatedAt: g.updated_at ?? '',
   }));
   creators = Array.isArray(snap.creators) ? snap.creators : [];
-  console.log(`使用线上快照 games-snapshot.json：${games.length} 款作品 / ${creators.length} 位创作者`);
+  console.log(`使用构建快照 games-snapshot.json：${games.length} 款作品 / ${creators.length} 位创作者`);
 } else if (existsSync(SNAPSHOT)) {
   games = JSON.parse(readFileSync(SNAPSHOT, 'utf8'));
   console.log(`使用线上游戏快照：${games.length} 款`);

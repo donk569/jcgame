@@ -198,3 +198,25 @@ cd site && git add -A && git commit -m "deploy: xxx" && git push -f origin gh-pa
   4. 依赖漏洞扫描 `npm audit` 在本地镜像源不可用（`/-/npm/v1/security/* not implemented`），未出结果。
   5. GitHub 公开仓库提交者邮箱为 QQ 邮箱；GitHub Pages 无法自定义安全响应头（无 CSP/HSTS 可控）。
   6. 后台可手动加固：Supabase Auth 打开 Leaked password protection；确认默认 Auth 速率限制；评论/留言无每用户频率限制（登录后可连发）。
+
+---
+
+## 十、撤掉运行时静态兜底（2026-12-15 19:xx）
+
+**决定（站长意见）**：静态兜底会让国内访客看到作品和图片、但登录/留言/下载全军覆没，容易误以为是站点本身坏了；宁可像以前一样直接显示「读不到」。
+
+- `src/api/index.ts`：删掉 `loadStaticFallback` 与 `snapshot.fallback`，远端失败直接进错误态；`OfflineNotice` 组件删除；首页错误文案补「请检查网络后刷新重试」。
+- 构建期快照从 `public/data/games-snapshot.json` 移到 `scripts/games-snapshot.json`（不再随站点发布）；`sync-games.mjs` / `prerender.mjs` 同步改路径。
+- 保留：`public/art/mirror/` 本地镜像图（预渲染的 og:image / 创作者页封面用，微信等国内爬虫能抓到）；`imgFallback` 占位图保留。
+- `edge-smoke` 恢复为「拦掉 supabase.co → 三页显示读不到」三项，共 15 项。
+
+---
+
+## 十、撤掉运行时静态兜底（2026-12-15 19:xx）
+
+**决定（站长意见）**：静态兜底会让国内访客看到作品和图片、但登录/留言/下载全军覆没，容易误以为是站点本身坏了；宁可像以前一样直接显示「读不到」。
+
+- `src/api/index.ts`：删掉 `loadStaticFallback` 与 `snapshot.fallback`，远端失败直接进错误态；`OfflineNotice` 组件删除；首页错误文案补「请检查网络后刷新重试」。
+- 构建期快照从 `public/data/games-snapshot.json` 移到 `scripts/games-snapshot.json`（不再随站点发布）；`sync-games.mjs` / `prerender.mjs` 同步改路径。
+- 保留：`public/art/mirror/` 本地镜像图（预渲染的 og:image / 创作者页封面用，微信等国内爬虫能抓到）；`imgFallback` 占位图保留。
+- `edge-smoke` 恢复为「拦掉 supabase.co → 三页显示读不到」三项，共 15 项。

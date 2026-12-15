@@ -37,7 +37,7 @@ export default function Home() {
     return (
       <div className="wrap inner-page inner-empty">
         <h1>独立游戏</h1>
-        <p role="status">{error ? '暂时无法读取作品，请刷新重试。' : loaded ? '暂无公开作品。' : '正在加载作品…'}</p>
+        <p role="status">{error ? '暂时无法读取作品，请检查网络后刷新重试。' : loaded ? '暂无公开作品。' : '正在加载作品…'}</p>
         {loaded && !error && <Link to="/upload" className="btn btn-primary">提交作品</Link>}
       </div>
     );

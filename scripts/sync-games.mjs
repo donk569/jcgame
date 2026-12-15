@@ -1,14 +1,13 @@
 /**
  * 从 Supabase 拉已上架游戏与创作者，生成两份产物：
  *
- *   1. public/data/games-snapshot.json —— 前端「静态兜底快照」：
- *      当访客网络连不上 *.supabase.co（国内常见）时，页面改用这份快照展示作品，
- *      不会整站变成「暂时读取不到作品」。
- *   2. scripts/prerender-games.json   —— 预渲染用的精简清单（兼容旧流程）。
+ *   1. scripts/games-snapshot.json   —— 构建期快照（预渲染读取：作品/创作者/sitemap/分享卡）
+ *   2. scripts/prerender-games.json  —— 预渲染用的精简清单（兼容旧流程）
  *
  * 同时把托管在 Supabase Storage 上的封面 / 主视觉 / 截图镜像到
  * public/art/mirror/<slug>/，快照里的图片改写成站内相对路径，
- * 这样兜底模式和社交分享卡片（og:image）都不再依赖 supabase.co。
+ * 这样社交分享卡片（og:image）和创作者主页封面都不再依赖 supabase.co。
+ * （注意：运行时不读这份快照；连不上远端时页面直接显示「读不到」错误态。）
  *
  * 发布新游戏后跑一次 `npm run sync:games`，再 build:gh。
  * 失败时保留旧快照与旧镜像，不覆盖。
@@ -20,7 +19,7 @@ import { join, extname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const ROOT = process.cwd();
-const SNAPSHOT_JSON = join(ROOT, 'public/data/games-snapshot.json');
+const SNAPSHOT_JSON = join(ROOT, 'scripts/games-snapshot.json');
 const PRERENDER_JSON = join(ROOT, 'scripts/prerender-games.json');
 const MIRROR_ROOT = join(ROOT, 'public/art/mirror');
 
@@ -128,7 +127,6 @@ try {
   ]);
   if (games.length === 0) throw new Error('线上没有已上架游戏，保留旧快照');
 
-  mkdirSync(join(ROOT, 'public/data'), { recursive: true });
   mkdirSync(MIRROR_ROOT, { recursive: true });
 
   let mirrored = 0;
@@ -186,7 +184,7 @@ try {
   }));
   writeFileSync(PRERENDER_JSON, `${JSON.stringify(prerender, null, 2)}\n`);
 
-  console.log(`已同步 ${games.length} 款线上游戏 + ${creators.length} 位创作者到 public/data/games-snapshot.json`);
+  console.log(`已同步 ${games.length} 款线上游戏 + ${creators.length} 位创作者到 scripts/games-snapshot.json`);
   console.log(`图片镜像：成功 ${mirrored} 张，失败 ${failed} 张（失败项保留远程地址，不影响快照生成）`);
 } catch (error) {
   console.error(`同步失败：${error instanceof Error ? error.message : String(error)}（旧快照保留）`);

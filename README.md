@@ -34,15 +34,16 @@ npm start        # 生产静态服务器（读 PORT），带 SPA 回退
 ### GitHub Pages 部署
 
 ```bash
-npm run sync:games                # 拉线上作品 → 静态兜底快照 + 图片镜像 + 预渲染清单
+npm run sync:games                # 拉线上作品 → 构建期快照 scripts/games-snapshot.json + 图片镜像 + 预渲染清单
 npm run build:gh                  # tsc -b && vite build --base=/jcgame/ && 预渲染 && 404.html/.nojekyll
 node scripts/copy-dist.mjs        # dist → site（平台托管那份也一起更新）
 cd site && git add -A && git commit -m "deploy" && git push origin gh-pages
 cd .. && git add -A && git commit -m "..." && git push origin main
 ```
 
-> `sync:games` 会生成 `public/data/games-snapshot.json` 并把 Supabase Storage 上的封面/截图镜像到 `public/art/mirror/`；
-> 访客连不上 `*.supabase.co` 时前端自动用这份快照兜底，预渲染的分享卡也用本地镜像图。
+> `sync:games` 会生成 `scripts/games-snapshot.json` 并把 Supabase Storage 上的封面/截图镜像到 `public/art/mirror/`；
+> 预渲染（作品页 / 创作者页 / sitemap / 分享卡）读这份快照，og:image 用本地镜像图，不再依赖 supabase.co。
+> 运行时不读快照：访客连不上 Supabase 时页面直接显示「读不到」错误态，不展示半可用的页面。
 
 `build:gh` 做三件事：`--base=/jcgame/`（子路径部署，路由 basename 会自动跟随
 `import.meta.env.BASE_URL`）、把 `index.html` 复制成 `404.html`（Pages 没有服务端重写，
@@ -105,7 +106,7 @@ public/art/            # 封面 / 截图 / 主视觉
 
 已实现（2026-12-15 现状，细节见 `PROJECT-STATUS.md` 与 `docs/EDGE-CASES.md`）：
 真实账号（邮箱注册 + 滑块验证 + 验证码 + 找回密码 + GitHub OAuth）、作品发布/编辑/追加版本/草稿、私有桶签名下载、
-网页试玩沙箱、评论回复、举报、审核队列、通知、7 日统计、服务端搜索、静态兜底快照与本地图片镜像、
+网页试玩沙箱、评论回复、举报、审核队列、通知、7 日统计、服务端搜索、构建期快照与本地图片镜像、
 游戏/创作者主页/固定路由预渲染与分享卡片、键盘可达与移动端回归。
 
 还没做 / 需要人工：

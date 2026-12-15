@@ -24,7 +24,6 @@ import type {
 } from './types';
 import { HAS_BACKEND } from './supabase';
 import * as backend from './backend';
-import { rowToCreator, rowToGame } from './backend';
 
 /** 数据源开关 */
 export const DATA_SOURCE: 'mock' | 'remote' | 'auto' = (() => {
@@ -44,8 +43,6 @@ export interface RemoteSnapshot {
   creators: Creator[];
   loaded: boolean;
   error: string | null;
-  /** true = 连不上远端，正在用构建期生成的静态快照兜底（登录/留言/下载等写操作不可用） */
-  fallback?: boolean;
 }
 
 let snapshot: RemoteSnapshot = {
@@ -53,7 +50,6 @@ let snapshot: RemoteSnapshot = {
   creators: USE_REMOTE ? [] : mockCreators,
   loaded: false,
   error: null,
-  fallback: false,
 };
 
 const listeners = new Set<() => void>();
@@ -95,27 +91,6 @@ export function refreshRemote(): Promise<void> {
   return pendingRefresh;
 }
 
-/**
- * 静态兜底快照：构建前由 `npm run sync:games` 从线上导出的
- * public/data/games-snapshot.json（含已镜像到站内的封面/截图）。
- * 访客网络连不上 *.supabase.co 时，至少还能看到作品目录与详情。
- */
-async function loadStaticFallback(): Promise<{ games: Game[]; creators: Creator[] } | null> {
-  try {
-    const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
-    const response = await fetch(`${base}data/games-snapshot.json`, { cache: 'no-store' });
-    if (!response.ok) return null;
-    const json = (await response.json()) as { games?: unknown; creators?: unknown };
-    if (!Array.isArray(json.games) || json.games.length === 0) return null;
-    return {
-      games: (json.games as backend.DbGame[]).map(rowToGame),
-      creators: Array.isArray(json.creators) ? (json.creators as backend.DbCreator[]).map(rowToCreator) : [],
-    };
-  } catch {
-    return null;
-  }
-}
-
 async function loadRemote(): Promise<void> {
   try {
     const [games, creators] = await withTimeout(
@@ -127,27 +102,16 @@ async function loadRemote(): Promise<void> {
       creators,
       loaded: true,
       error: null,
-      fallback: false,
     };
   } catch (e) {
-    const fallback = await loadStaticFallback();
-    if (fallback) {
-      snapshot = {
-        games: fallback.games,
-        creators: fallback.creators,
-        loaded: true,
-        error: null,
-        fallback: true,
-      };
-    } else {
-      snapshot = {
-        games: [],
-        creators: [],
-        loaded: true,
-        error: e instanceof Error ? e.message : String(e),
-        fallback: false,
-      };
-    }
+    // 连不上远端时直接给「读不到」错误态：不做半可用的静态兜底，
+    // 免得访客看到作品和图片却登录/下载/留言都失败，以为站点本身坏了。
+    snapshot = {
+      games: [],
+      creators: [],
+      loaded: true,
+      error: e instanceof Error ? e.message : String(e),
+    };
   }
   emit();
 }

@@ -11,7 +11,7 @@
  *   2. 探索页非法 sort / 不存在的筛选不崩
  *   3. 不存在的作品返回 404 页面
  *   4. 390px 无横向溢出（首页/探索/详情）
- *   5. 拦掉 *.supabase.co 时静态快照兜底；快照也拦掉时给出「读不到」而不是空列表或 404
+ *   5. 断网（拦掉 *.supabase.co）时三个页面给出「读不到」而不是空列表或 404
  *   6. 断网时 /me 不会永久卡在「正在确认登录状态」
  */
 import puppeteer from 'puppeteer-core';
@@ -88,7 +88,7 @@ for (const [label, path] of [['首页', '/'], ['探索页', '/explore'], ['详�
   await page.close();
 }
 
-/* 5a. 连不上 Supabase 时：静态快照兜底，目录和详情仍可看 */
+/* 5. 断网（拦掉 *.supabase.co）时三个页面给出「读不到」而不是空列表或 404 */
 {
   const { page } = await open();
   await page.setRequestInterception(true);
@@ -97,46 +97,16 @@ for (const [label, path] of [['首页', '/'], ['探索页', '/explore'], ['详�
     else void req.continue();
   });
   await page.goto(`${BASE}/`, { waitUntil: 'networkidle2', timeout: 60000 });
-  await sleep(6500);
-  const homeText = await page.evaluate(() => document.body.innerText);
-  const count = (homeText.match(/已收录\s*(\d+)\s*款作品/) || [])[1];
-  check('连不上 Supabase 时首页用静态快照兜底', Number(count) > 0 && !/暂时无法读取作品/.test(homeText), `已收录 ${count} 款`);
-  check('兜底模式有离线说明', /离线快照/.test(homeText));
+  await sleep(6000);
+  check('断网时首页提示读不到作品', /暂时无法读取作品/.test(await page.evaluate(() => document.body.innerText)));
 
   await page.goto(`${BASE}/explore`, { waitUntil: 'networkidle2', timeout: 60000 });
-  await sleep(6500);
-  const exploreText = await page.evaluate(() => document.body.innerText);
-  check('连不上 Supabase 时探索页仍有作品', /Dash!Dash/.test(exploreText) && !/暂时读不到作品/.test(exploreText));
+  await sleep(6000);
+  check('断网时探索页提示读不到作品', /暂时读不到作品/.test(await page.evaluate(() => document.body.innerText)));
 
   await page.goto(`${BASE}/game/dash-dash/`, { waitUntil: 'networkidle2', timeout: 60000 });
-  await sleep(6500);
-  const detailText = await page.evaluate(() => document.body.innerText);
-  check('连不上 Supabase 时详情页仍可看', /Dash!Dash/.test(detailText) && !/暂时读不到这个作品/.test(detailText));
-
-  const broken = await page.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth === 0).length);
-  check('兜底模式下图片无破图', broken === 0, `破图 ${broken} 张`);
-  await page.close();
-}
-
-/* 5b. 连静态快照也读不到时：仍然给出「读不到」而不是空列表或 404 */
-{
-  const { page } = await open();
-  await page.setRequestInterception(true);
-  page.on('request', (req) => {
-    if (/supabase\.co|games-snapshot\.json/.test(req.url())) void req.abort();
-    else void req.continue();
-  });
-  await page.goto(`${BASE}/`, { waitUntil: 'networkidle2', timeout: 60000 });
-  await sleep(6500);
-  check('快照也不可用时首页提示读不到作品', /暂时无法读取作品/.test(await page.evaluate(() => document.body.innerText)));
-
-  await page.goto(`${BASE}/explore`, { waitUntil: 'networkidle2', timeout: 60000 });
-  await sleep(6500);
-  check('快照也不可用时探索页提示读不到作品', /暂时读不到作品/.test(await page.evaluate(() => document.body.innerText)));
-
-  await page.goto(`${BASE}/game/dash-dash/`, { waitUntil: 'networkidle2', timeout: 60000 });
-  await sleep(8000);
-  check('快照也不可用时详情页不误报 404', /暂时读不到这个作品/.test(await page.evaluate(() => document.body.innerText)));
+  await sleep(7000);
+  check('断网时详情页不误报 404', /暂时读不到这个作品/.test(await page.evaluate(() => document.body.innerText)));
   await page.close();
 }
 
