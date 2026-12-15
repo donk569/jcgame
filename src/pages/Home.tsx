@@ -50,6 +50,14 @@ function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<
   const featured = games[0];
   const hot = [...games].sort((a, b) => b.plays - a.plays).slice(0, 6);
   const engineCount = new Set(games.map((g) => g.engine).filter(Boolean)).size;
+  // 开发者列表 = 创作者表 + 只在作品 studio 里出现的发布者（新注册用户没有 creators 行）
+  const knownHandles = new Set(creators.map((c) => c.handle));
+  const extraDevs = [...new Map(
+    games
+      .filter((g) => g.studio.handle && !knownHandles.has(g.studio.handle))
+      .map((g) => [g.studio.handle, { handle: g.studio.handle, name: g.studio.name || g.studio.handle, bio: '' }]),
+  ).values()];
+  const devs = [...creators.map((c) => ({ handle: c.handle, name: c.name, bio: c.bio })), ...extraDevs];
   const creatorCount = Math.max(creators.length, new Set(games.map((g) => g.studio.handle).filter(Boolean)).size);
   const reduce = useReducedMotion();
   const heroRef = useRef<HTMLDivElement>(null);
@@ -241,7 +249,7 @@ function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<
         <div className="wrap">
           <SectionHead
             title="正在热玩"
-            note="按最近七天的试玩增长排的，不是总量"
+            note="按试玩次数排的"
             action={
               <div className="flex items-center gap-1.5">
                 <button
@@ -326,7 +334,7 @@ function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<
                 className="flex items-center justify-between rounded-none border border-line-soft bg-ink-900/50 px-4 py-3 transition-colors hover:border-line-bright"
               >
                 <span className="max-w-[24ch] text-[12.5px] leading-relaxed text-muted">
-                  每周四更新，三位编辑各自提名，不看数据只看手感。
+                  站长手挑，不看数据只看手感。
                 </span>
                 <ArrowRight size={14} weight="bold" className="shrink-0 text-bone-dim" />
               </Link>
@@ -391,23 +399,25 @@ function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<
       <section className="wrap mt-16 md:mt-24">
         <SectionHead
           title="最新上架"
-          note="过去 48 小时"
+          note="最近发布的作品"
           action={<TextLink to="/explore?sort=new">看更多新品</TextLink>}
         />
         <div className="grid-12">
-          <div className="col-span-12 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:col-span-8 lg:grid-cols-4">
+          <div className={`col-span-12 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 ${byNew.length > 4 ? 'lg:col-span-8' : ''}`}>
             {byNew.slice(0, 4).map((g) => (
               <GamePost key={g.slug} game={g} ratio="portrait" />
             ))}
           </div>
-          <div className="col-span-12 lg:col-span-4">
-            <div className="rounded-none border border-line-soft bg-ink-800 p-2">
-              <div className="mono px-3 py-2 text-muted-dim">最近更新</div>
-              {byNew.slice(4, 9).map((g, i) => (
-                <GameRow key={g.slug} game={g} index={i} />
-              ))}
+          {byNew.length > 4 && (
+            <div className="col-span-12 lg:col-span-4">
+              <div className="rounded-none border border-line-soft bg-ink-800 p-2">
+                <div className="mono px-3 py-2 text-muted-dim">最近更新</div>
+                {byNew.slice(4, 9).map((g, i) => (
+                  <GameRow key={g.slug} game={g} index={i} />
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
 
@@ -451,7 +461,7 @@ function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<
                   剩下的交给玩家。
                 </h2>
                 <p className="mt-5 max-w-[38ch] text-[14.5px] leading-[1.72] text-paper-muted">
-                  不用为了上架把游戏改成统一格式，也不用排队等人工审核。填完发布信息就能拿到链接，
+                  不用为了上架把游戏改成统一格式。填完发布信息提交审核，通过后就有公开链接，
                   网页版当场可玩，桌面版直接放包。
                 </p>
                 <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -470,7 +480,7 @@ function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<
                 {[
                   ['打包构建', 'Unity / Unreal / Godot / Cocos 按各自方式导出，网页版传产物目录，桌面版传压缩包。'],
                   ['填写发布信息', '封面、截图、分类、引擎、支持的平台和版本号 —— 只填一次，之后更新复用。'],
-                  ['选择运行方式', '网页试玩或客户端下载，同一个游戏也可以两种都给。'],
+                  ['选择运行方式', '网页试玩或客户端下载，按你的构建产物来选。'],
                 ].map(([title, desc], i) => (
                   <li
                     key={title}
@@ -493,9 +503,9 @@ function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<
 
       {/* ================= 开发者：灰米色便签 ================= */}
       <section className="wrap mt-16 md:mt-24">
-        <SectionHead title="平台上的开发者" note="大多是 1 到 3 个人" />
+        <SectionHead title="平台上的开发者" note={`${devs.length} 位开发者`} />
         <div className="grid gap-3 sm:grid-cols-3">
-          {creators.slice(0, 3).map((c) => (
+          {devs.slice(0, 3).map((c) => (
             <Link
               key={c.handle}
               to={`/creator/${c.handle}`}
@@ -554,14 +564,14 @@ function RunPanel({
                   <i className="h-2 w-2 rounded-full bg-line-bright" />
                 </span>
                 <span className="mono ml-1 truncate rounded-[5px] bg-ink-800 px-2 py-0.5 text-[10.5px] text-muted-dim">
-                  neon-drift.jcgame.run
+                  play.yourgame.dev
                 </span>
               </>
             ) : (
               <>
                 <DownloadSimple size={12} weight="bold" className="text-muted-dim" />
                 <span className="mono truncate text-[10.5px] text-muted-dim">
-                  NeonDrift-1.4.2-win64.zip · 62 MB
+                  YourGame-1.0.0-win64.zip · 62 MB
                 </span>
               </>
             )}
