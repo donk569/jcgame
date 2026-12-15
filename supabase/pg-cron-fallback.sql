@@ -80,7 +80,7 @@ begin
 end;
 $$;
 
-revoke all on function public.snapshot_tables() from anon, authenticated;
+revoke all on function public.snapshot_tables() from public, anon, authenticated;
 
 -- ------------------------------------------------------------
 -- 3. 排期（pg_cron 一律按 UTC）

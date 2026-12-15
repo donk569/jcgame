@@ -182,3 +182,19 @@ cd site && git add -A && git commit -m "deploy: xxx" && git push -f origin gh-pa
 - **SEO 收尾**：`prerender.mjs` 生成 `dist/sitemap.xml`（首页/探索/作品/创作者）与 `dist/robots.txt`；登录/注册/发布/工作台/审核/重置密码 6 个私有路由预渲染页加 `<meta name="robots" content="noindex">`。
 - **库层加固**：新增并执行 `supabase/drafts-limit.sql` —— `drafts` BEFORE INSERT 触发器限制每用户最多 12 条草稿（与前端一致，防直接调 REST 无限写入）；`boundary-tests.sql` 回归 **13/13 符合预期**。
 - **部署**：`gh-pages 7c0846e`、`main 8023abc`，线上 bundle `index-DFy3YeHJ.js`；线上 `smoke:edge` 20/20；`/robots.txt`、`/sitemap.xml` 200，`/login/` 已带 noindex；首页文案与开发者卡片核对通过（2 位开发者，含 donk）。
+
+---
+
+## 九、安全体检（2026-12-15 晚）
+
+实测方式：匿名 anon key 直接打 REST / Storage / RPC + 查 `pg_policies` / `pg_proc` 权限 + 翻仓库历史。
+
+- **修掉**：`snapshot_tables()` 是 SECURITY DEFINER 且默认对 PUBLIC 授权（anon 可调，可被刷备份表塞满库）→ 已 `revoke ... from public, anon, authenticated`（实测 anon 调用返回 42501），同步修正 `supabase/pg-cron-fallback.sql`。
+- **确认扎实**：15 张表全开 RLS；表策略均按 `auth.uid()` 归属收敛（含 WITH CHECK）；`games` 触发器保护 `review_state/featured/plays/likes` 且编辑已上架内容自动打回 pending；`update_my_game / set_my_game_state / delete_my_game` 均校验 owner；留言表只授列级 SELECT（不含 `author`）；私有桶 `game-builds` 仅审核员或已上架作品可签 URL（被驳回/待审对象 anon 签名返回 404，公开 URL 400）；`messages` 无 HTML 注入（React 转义，唯一 `dangerouslySetInnerHTML` 是服务端整数拼的 captcha SVG）；`.env.local` 与 service_role 从未进 git 历史；bundle 内只有 publishable key。
+- **已知风险（未改，按优先级）**：
+  1. 滑块答案就在 `captcha_new` 返回的 `mask_svg` 里（`rect x=`），脚本可解析后等 350ms 调 `captcha_verify` 过验证 → 只能挡人工/低端机器人；真要防刷需上 Turnstile 或 Edge Function 限流。
+  2. `email_has_verified_account` 匿名可调，可枚举某邮箱是否注册（返回布尔）。
+  3. `record_game_activity` 匿名可调且 `p_viewer` 由客户端传 → 可刷下载事件行（当前无 web 游戏，`plays` 计数不受影响）。
+  4. 依赖漏洞扫描 `npm audit` 在本地镜像源不可用（`/-/npm/v1/security/* not implemented`），未出结果。
+  5. GitHub 公开仓库提交者邮箱为 QQ 邮箱；GitHub Pages 无法自定义安全响应头（无 CSP/HSTS 可控）。
+  6. 后台可手动加固：Supabase Auth 打开 Leaked password protection；确认默认 Auth 速率限制；评论/留言无每用户频率限制（登录后可连发）。
