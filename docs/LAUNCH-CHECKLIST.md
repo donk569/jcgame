@@ -24,15 +24,9 @@
   cd site && git add -A && git commit -m "deploy: 新作品" && git push origin gh-pages
   ```
 
-### 2. Supabase 邮件发送（注册验证码 / 重置密码）
+### 2. ~~Supabase 邮件发送~~（已处理）
 
-- 现状：没有接独立 SMTP，用的是 Supabase 自带发件（额度很低，且容易进垃圾箱），
-  登录页已经写了兜底提示「收不到重置邮件请用 GitHub 登录」。
-- 要做：Supabase Dashboard → **Authentication → SMTP Settings** 接入自定义 SMTP（Resend / Brevo / QQ 企业邮都可以，免费额度足够）；
-  接入后在 **Authentication → Email Templates** 确认：
-  - `Confirm signup` 模板里用的是 6 位数字码 `{{ .Token }}`（前端按验证码输入，不是点链接）；
-  - `Reset password` 模板保留默认链接即可。
-- 没接之前：邮箱注册/找回密码在部分邮箱收不到信；GitHub 一键登录不受影响（已验证可用）。
+- 你已确认验证码走 QQ 邮箱 SMTP，这项完成。
 
 ### 3. Supabase 回调地址白名单
 
@@ -48,10 +42,9 @@
 
 ## P1 · 建议尽快做
 
-### 4. 平台托管版已是旧构建
+### 4. ~~平台托管版已是旧构建~~（已决定弃用）
 
-- `https://jcgame.app.workbuddy.host/?sharecode=YHQCG3L3MY` 还跑着 12 月初的旧 bundle（`index-DU6LuTZO.js`），
-  没有这轮任何修复。对外统一发 GitHub Pages 链接即可；要继续用这个地址，需要在 WorkBuddy 里重新发布一次 `site/`。
+- 已决定对外只用 GitHub Pages；`jcgame.app.workbuddy.host` 那个旧链接不再维护，忽略即可。
 
 ### 5. 重新生成 / 保管密钥
 
