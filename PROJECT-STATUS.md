@@ -161,11 +161,13 @@ cd site && git add -A && git commit -m "deploy: xxx" && git push -f origin gh-pa
 - 清理 5 个历史测试账号（@example.com）与本次巡检临时账号；保留 2 个真实账号。
 - 破图兜底：`src/lib/img.ts` 的 `imgFallback` 挂到卡片/详情/首页/创作者页/搜索/页头/工作台/审核页的游戏图片，加载失败换 `art/placeholder.svg`。
 
-### 4. 验证
+### 4. 验证与部署
 
 - 本地 Pages 模拟服务器（`/jcgame/` 子路径）跑 `edge-smoke`：**20/20 通过**（新增 5a 静态快照兜底 5 项 + 5b 快照也不可用时错误态 3 项；原 15 项拆成 12 项保留）。
-- 线上回归见下方「部署」记录。
+- 部署：`gh-pages 0ec080f`、`main 0e4baf6`，线上 bundle `index-JPiWW7dE.js`；`/creator/jc/`、`/creator/2732376339/` 由 404 变 200，`/data/games-snapshot.json`、`/art/mirror/dash-dash/cover.jpg`、`/art/placeholder.svg` 均 200，首页 `og:image` 已是绝对地址。
+- 线上回归：`npm run smoke:edge` **20/20 通过**；`node scripts/audit-live.mjs` 全 13 个页面 HTTP 200/404 符合预期、无 console error、无破图、390px 无溢出；模拟屏蔽 `supabase.co` 的线上首页正常展示兜底数据 + 底部离线提示（截图核对过）。
 - 线上账号流程巡检（临时审核员账号）：登录、工作台 8 个 tab、发布向导、审核队列、390px 手机宽度均无报错 / 无溢出 / 无破图；巡检账号已删。
+- 新增可复用巡检脚本 `scripts/audit-live.mjs`（逐页收集报错/破图/溢出/截图，`audit-shots/` 为输出目录，不入库）。
 
 ### 5. 待你手动处理
 
