@@ -48,6 +48,7 @@ if (existsSync(FULL_SNAPSHOT)) {
     keyart: g.keyart ?? null,
     studioHandle: g.studio?.handle ?? '',
     studioName: g.studio?.name ?? '',
+    updatedAt: g.updated_at ?? '',
   }));
   creators = Array.isArray(snap.creators) ? snap.creators : [];
   console.log(`使用线上快照 games-snapshot.json：${games.length} 款作品 / ${creators.length} 位创作者`);
@@ -171,12 +172,12 @@ for (const game of games) {
 /* ------------------------------------------------------------------ */
 const staticRoutes = [
   { path: 'explore', title: '探索游戏 — JCGame', description: '按分类、引擎、标签筛选，找到下一个想玩的独立游戏。' },
-  { path: 'login', title: '登录 — JCGame', description: '登录后可以收藏作品、留言、发布游戏。' },
-  { path: 'register', title: '注册 — JCGame', description: '注册一个 JCGame 账号，发布你的独立游戏。' },
-  { path: 'upload', title: '发布游戏 — JCGame', description: '上传封面、截图与安装包，提交审核后公开展示。' },
-  { path: 'me', title: '工作台 — JCGame', description: '管理你的作品、草稿、留言与账号设置。' },
-  { path: 'moderation', title: '作品审核 — JCGame', description: '审核队列与举报处理。' },
-  { path: 'reset-password', title: '重置密码 — JCGame', description: '通过邮件链接重置 JCGame 账号密码。' },
+  { path: 'login', title: '登录 — JCGame', description: '登录后可以收藏作品、留言、发布游戏。', private: true },
+  { path: 'register', title: '注册 — JCGame', description: '注册一个 JCGame 账号，发布你的独立游戏。', private: true },
+  { path: 'upload', title: '发布游戏 — JCGame', description: '上传封面、截图与安装包，提交审核后公开展示。', private: true },
+  { path: 'me', title: '工作台 — JCGame', description: '管理你的作品、草稿、留言与账号设置。', private: true },
+  { path: 'moderation', title: '作品审核 — JCGame', description: '审核队列与举报处理。', private: true },
+  { path: 'reset-password', title: '重置密码 — JCGame', description: '通过邮件链接重置 JCGame 账号密码。', private: true },
 ];
 
 let staticCount = 0;
@@ -188,6 +189,7 @@ for (const route of staticRoutes) {
   html = setMeta(html, 'property', 'og:title', route.title);
   html = setMeta(html, 'property', 'og:description', route.description);
   html = setMeta(html, 'property', 'og:url', url);
+  if (route.private) html = setMeta(html, 'name', 'robots', 'noindex');
   html = html.replace('</head>', `  <link rel="canonical" href="${escapeHtml(url)}" />\n  </head>`);
   const dir = join(DIST, route.path);
   mkdirSync(dir, { recursive: true });
@@ -242,4 +244,27 @@ for (const creator of creatorMap.values()) {
   creatorCount += 1;
 }
 
-console.log(`预渲染完成：${count} 个游戏详情页 + ${staticCount} 个固定路由 + ${creatorCount} 个创作者主页（base=${BASE || '/'}，站点=${SITE_URL}）`);
+/* ------------------------------------------------------------------ */
+/* sitemap.xml + robots.txt：只收录公开页面；登录/工作台/审核等私有页    */
+/* 已在上面加了 noindex。                                                */
+/* ------------------------------------------------------------------ */
+const ORIGIN = `${SITE_URL}${BASE}`;
+const today = new Date().toISOString().slice(0, 10);
+const sitemapEntries = [
+  { loc: `${ORIGIN}/`, lastmod: today },
+  { loc: `${ORIGIN}/explore/`, lastmod: today },
+  ...games.map((g) => ({
+    loc: `${ORIGIN}/game/${g.slug}/`,
+    lastmod: (g.updatedAt ?? g.updated_at ?? today).slice(0, 10),
+  })),
+  ...Array.from(creatorMap.values())
+    .filter((c) => /^[A-Za-z0-9_-]{1,40}$/.test(c.handle) && games.some((g) => g.studioHandle === c.handle))
+    .map((c) => ({ loc: `${ORIGIN}/creator/${c.handle}/`, lastmod: today })),
+];
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapEntries
+  .map((e) => `  <url><loc>${escapeHtml(e.loc)}</loc><lastmod>${escapeHtml(e.lastmod)}</lastmod></url>`)
+  .join('\n')}\n</urlset>\n`;
+writeFileSync(join(DIST, 'sitemap.xml'), sitemap);
+writeFileSync(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`);
+
+console.log(`预渲染完成：${count} 个游戏详情页 + ${staticCount} 个固定路由 + ${creatorCount} 个创作者主页 + sitemap(${sitemapEntries.length}) + robots.txt（base=${BASE || '/'}，站点=${SITE_URL}）`);
