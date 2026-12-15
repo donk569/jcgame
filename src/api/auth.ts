@@ -104,7 +104,7 @@ export async function signUpWithEmail(
   return { user: toAuthUser(data.user), needsConfirmation: !data.session };
 }
 
-/** 用邮箱收到的 6 位数字码完成注册确认 */
+/** 用邮箱收到的数字验证码完成注册确认（Supabase 的 OTP 长度可配 6–10 位） */
 export async function verifyEmailCode(email: string, token: string): Promise<AuthUser> {
   if (!supabase) throw new Error('未配置后端');
   const { data, error } = await supabase.auth.verifyOtp({ email, token: token.trim(), type: 'signup' });

@@ -76,7 +76,8 @@ export default function Register() {
     setNotice('');
 
     if (step === 'code') {
-      if (code.trim().length !== 6) { setErr('请输入邮箱里的 6 位验证码'); return; }
+      // Supabase 后台的 Email OTP Length 可配 6–10 位（当前项目实际发 8 位），不能写死 6 位
+      if (!/^\d{6,10}$/.test(code.trim())) { setErr('请输入邮件里的数字验证码（6–10 位）'); return; }
       setBusy(true);
       try {
         await store.verifyEmail(email.trim(), code);
@@ -167,7 +168,7 @@ export default function Register() {
         </h1>
         <p className="mt-2 text-[13px] leading-relaxed text-muted">
           {step === 'code'
-            ? `输入发到 ${email} 的 6 位数字码，验证后即可进入工作室。`
+            ? `输入发到 ${email} 邮件里的数字验证码，验证后即可进入工作室。`
             : '注册后即可发布作品、收藏游戏。'}
         </p>
 
@@ -260,9 +261,9 @@ export default function Register() {
               <div>
                 <label className="field-label" htmlFor="reg-code">验证码</label>
                 <input id="reg-code" type="text" inputMode="numeric" autoComplete="one-time-code"
-                  maxLength={6} className="input mono tracking-[0.35em] text-[18px]" value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="000000" />
+                  maxLength={10} className="input mono tracking-[0.35em] text-[18px]" value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  placeholder="邮件里的数字" />
               </div>
               <button type="button" onClick={() => void resend()} disabled={countdown > 0 || busy}
                 className="link-underline text-[12.5px] text-muted hover:text-bone disabled:opacity-50 disabled:cursor-default">
