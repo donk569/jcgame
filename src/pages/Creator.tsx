@@ -6,6 +6,7 @@ import { CatalogTile } from '@/components/GameCard';
 import { useToast } from '@/components/Toast';
 import { useAppStore } from '@/store/AppStore';
 import { formatCount } from '@/lib/format';
+import { imgFallback } from '@/lib/img';
 import { useCreator, useGamesByCreator } from '@/hooks/useData';
 import { HAS_BACKEND } from '@/api/supabase';
 import NotFound from './NotFound';
@@ -130,7 +131,7 @@ export default function Creator() {
         </div>
         {works[0] && (
           <Link className="creator-feature" to={`/game/${works[0].slug}`}>
-            <img src={works[0].keyart ?? works[0].cover} alt="" />
+            <img src={works[0].keyart ?? works[0].cover} alt="" onError={imgFallback} />
             <span>{works[0].titleCn}</span>
           </Link>
         )}

@@ -5,6 +5,7 @@ import { List, MagnifyingGlass, X } from '@phosphor-icons/react';
 import { Logo } from './Logo';
 import { SearchDialog } from './SearchDialog';
 import { useGameSearch } from '@/hooks/useGameSearch';
+import { imgFallback } from '@/lib/img';
 import { useAppStore } from '@/store/AppStore';
 
 const nav = [
@@ -177,6 +178,7 @@ export function SiteHeader() {
                             <img
                               src={g.cover}
                               alt=""
+                              onError={imgFallback}
                               className="h-11 w-9 shrink-0 rounded-[2px] object-cover"
                               loading="lazy"
                             />

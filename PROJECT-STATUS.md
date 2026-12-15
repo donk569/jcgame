@@ -1,6 +1,6 @@
 # JCGame 项目进度汇总
 
-> 更新时间：2026-12-09
+> 更新时间：2026-12-15
 > 依据：逐文件核对 `src/` 与 `supabase/` 实际代码
 > 线上地址：https://donk569.github.io/jcgame/
 
@@ -135,4 +135,38 @@ cd site && git add -A && git commit -m "deploy: xxx" && git push -f origin gh-pa
 - 滑块验证只能拖：键盘用户过不了注册 → 方向键 + Enter + `role="slider"`
 - 灯箱只能点 X：→ Esc / ←→ / 点背景，锁背景滚动
 
+---
 
+## 七、公测前最后一轮（2026-12-15）
+
+### 1. 静态兜底快照 + 图片本地镜像（应对国内连不上 supabase.co）
+
+- `scripts/sync-games.mjs` 重写：`npm run sync:games` 拉取已上架作品与创作者，产出
+  - `public/data/games-snapshot.json`（前端兜底数据源）
+  - `scripts/prerender-games.json`（预渲染清单，带 `studioHandle` / `studioName`）
+  - 把托管在 Supabase Storage 的封面 / 主视觉 / 截图镜像到 `public/art/mirror/<slug>/`，快照里的地址改写为 `mirror/...` 相对路径（失败项保留远程地址，不阻断快照）。
+- `src/api/index.ts`：远端请求失败时自动加载静态快照（`snapshot.fallback = true`）；`OfflineNotice` 在页面底部提示「离线快照，登录/留言/下载暂不可用」；快照也读不到时才显示原来的「读不到」错误态。
+- 新增 `public/art/mirror/dash-dash/*`（4 张，728 KB）与 `public/art/placeholder.svg`。
+
+### 2. 预渲染与分享卡
+
+- `scripts/prerender.mjs` 改读 `public/data/games-snapshot.json`；新增创作者主页预渲染（`/creator/jc/`、`/creator/2732376339/` 由 404 变 200，带专属 title / OG）；根 `index.html` 与静态路由的 `og:image` / `og:url` / `twitter:image` 改为绝对 URL，默认图改用 Dash!Dash 镜像主视觉。
+- 首页无用预加载 `neon-drift-keyart.webp` 移除。
+- `index.html` 的 Google Fonts 样式表改为非阻塞（`media="print" onload="this.media='all'"` + `<noscript>`），国内连不上 fonts.googleapis.com 不再拖住首屏（拦截字体的本地测试 FCP 1.5s → 0.19s）。
+
+### 3. 展示与数据准确性
+
+- 发布页不再把「游戏版本」写进 `engine_version`；详情页规格卡隐藏空值行；库里 `dash-dash.engine_version` 由 `0.1.0` 改为空串（原值实为游戏版本）。
+- `creators` 表 `jc.followers` 1980 → 0（`follows` 表实际 0 条，去掉假数字）。
+- 清理 5 个历史测试账号（@example.com）与本次巡检临时账号；保留 2 个真实账号。
+- 破图兜底：`src/lib/img.ts` 的 `imgFallback` 挂到卡片/详情/首页/创作者页/搜索/页头/工作台/审核页的游戏图片，加载失败换 `art/placeholder.svg`。
+
+### 4. 验证
+
+- 本地 Pages 模拟服务器（`/jcgame/` 子路径）跑 `edge-smoke`：**20/20 通过**（新增 5a 静态快照兜底 5 项 + 5b 快照也不可用时错误态 3 项；原 15 项拆成 12 项保留）。
+- 线上回归见下方「部署」记录。
+- 线上账号流程巡检（临时审核员账号）：登录、工作台 8 个 tab、发布向导、审核队列、390px 手机宽度均无报错 / 无溢出 / 无破图；巡检账号已删。
+
+### 5. 待你手动处理
+
+见 [`docs/LAUNCH-CHECKLIST.md`](LAUNCH-CHECKLIST.md)：审核待审作品《奥林匹斯TCG》、Supabase 自定义 SMTP、回调地址白名单、平台托管旧构建、密钥轮换等。

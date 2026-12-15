@@ -29,11 +29,29 @@ if (!existsSync(TEMPLATE)) {
   process.exit(1);
 }
 
-// 数据源优先级：scripts/prerender-games.json（线上真实游戏快照） > mock.ts
-// 快照文件由 scripts/sync-games.mjs 从 Supabase 生成，包含线上新发布的作品。
+// 数据源优先级：
+//   1. public/data/games-snapshot.json（npm run sync:games 生成，含镜像到站内的图片路径与创作者）
+//   2. scripts/prerender-games.json（旧版精简快照，兼容）
+//   3. src/api/mock.ts（完全离线）
 const SNAPSHOT = join(ROOT, 'scripts/prerender-games.json');
+const FULL_SNAPSHOT = join(ROOT, 'public/data/games-snapshot.json');
 let games;
-if (existsSync(SNAPSHOT)) {
+let creators = [];
+if (existsSync(FULL_SNAPSHOT)) {
+  const snap = JSON.parse(readFileSync(FULL_SNAPSHOT, 'utf8'));
+  games = (snap.games ?? []).map((g) => ({
+    slug: g.slug,
+    title: g.title ?? g.title_cn,
+    titleCn: g.title_cn ?? g.title,
+    tagline: g.tagline ?? '',
+    cover: g.cover ?? '',
+    keyart: g.keyart ?? null,
+    studioHandle: g.studio?.handle ?? '',
+    studioName: g.studio?.name ?? '',
+  }));
+  creators = Array.isArray(snap.creators) ? snap.creators : [];
+  console.log(`使用线上快照 games-snapshot.json：${games.length} 款作品 / ${creators.length} 位创作者`);
+} else if (existsSync(SNAPSHOT)) {
   games = JSON.parse(readFileSync(SNAPSHOT, 'utf8'));
   console.log(`使用线上游戏快照：${games.length} 款`);
 } else {
@@ -52,13 +70,14 @@ if (existsSync(SNAPSHOT)) {
   try {
     const module = await import(pathToFileURL(bundlePath).href);
     games = module.mockGames;
+    creators = module.mockCreators ?? [];
   } finally {
     rmSync(bundlePath, { force: true });
   }
   console.log(`使用 mock 数据：${games.length} 款（运行 npm run sync:games 可生成线上快照）`);
 }
 
-const template = readFileSync(TEMPLATE, 'utf8');
+let template = readFileSync(TEMPLATE, 'utf8');
 const escapeHtml = (value) => String(value)
   .replace(/&/g, '&amp;')
   .replace(/</g, '&lt;')
@@ -90,6 +109,19 @@ function setMeta(html, attribute, key, content) {
 function setTitle(html, title) {
   return html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`);
 }
+
+// 首页（以及所有静态路由共用的模板）默认 og:image / og:url 是相对路径，
+// 社交爬虫不认相对地址，这里统一改成绝对 URL 并写回 dist/index.html。
+const defaultImage = games.length
+  ? absoluteAsset(games[0].keyart ?? games[0].cover)
+  : absoluteAsset('');
+const homeUrl = `${SITE_URL}${BASE}/`;
+template = setMeta(template, 'property', 'og:image', defaultImage);
+template = setMeta(template, 'name', 'twitter:card', 'summary_large_image');
+template = setMeta(template, 'name', 'twitter:image', defaultImage);
+template = setMeta(template, 'property', 'og:type', 'website');
+template = setMeta(template, 'property', 'og:url', homeUrl);
+writeFileSync(TEMPLATE, template);
 
 let count = 0;
 for (const game of games) {
@@ -163,4 +195,51 @@ for (const route of staticRoutes) {
   staticCount += 1;
 }
 
-console.log(`预渲染完成：${count} 个游戏详情页 + ${staticCount} 个固定路由（base=${BASE || '/'}，站点=${SITE_URL}）`);
+/* ------------------------------------------------------------------ */
+/* 创作者主页：/creator/<handle> 之前直链返回 404（Pages 没有实体文件）。 */
+/* 每个在创作者表或作品 studio 里出现过的 handle 都生成一份静态入口。      */
+/* ------------------------------------------------------------------ */
+const creatorMap = new Map();
+for (const c of creators) {
+  if (c?.handle) creatorMap.set(c.handle, { handle: c.handle, name: c.name || c.handle, bio: c.bio || '' });
+}
+for (const g of games) {
+  if (g.studioHandle && !creatorMap.has(g.studioHandle)) {
+    creatorMap.set(g.studioHandle, { handle: g.studioHandle, name: g.studioName || g.studioHandle, bio: '' });
+  }
+}
+
+let creatorCount = 0;
+for (const creator of creatorMap.values()) {
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(creator.handle)) continue;
+  const works = games.filter((g) => g.studioHandle === creator.handle);
+  if (works.length === 0) continue;
+  const image = absoluteAsset(works[0].keyart ?? works[0].cover);
+  const title = `${creator.name} — JCGame`;
+  const description = creator.bio || `${creator.name} 在 JCGame 发布的 ${works.length} 款作品`;
+  const canonical = `${SITE_URL}${BASE}/creator/${creator.handle}/`;
+
+  let html = template;
+  html = setTitle(html, title);
+  html = setMeta(html, 'name', 'description', description);
+  html = setMeta(html, 'property', 'og:title', title);
+  html = setMeta(html, 'property', 'og:description', description);
+  html = setMeta(html, 'property', 'og:image', image);
+  html = setMeta(html, 'property', 'og:url', canonical);
+  html = setMeta(html, 'property', 'og:type', 'profile');
+  html = setMeta(html, 'name', 'twitter:title', title);
+  html = setMeta(html, 'name', 'twitter:description', description);
+  html = setMeta(html, 'name', 'twitter:image', image);
+  html = html.replace(
+    /<link\s+rel="preload"\s+as="image"\s+href="[^"]*"\s*\/?>/,
+    `<link rel="preload" as="image" href="${escapeHtml(image)}" />`,
+  );
+  html = html.replace('</head>', `  <link rel="canonical" href="${escapeHtml(canonical)}" />\n  </head>`);
+
+  const dir = join(DIST, 'creator', creator.handle);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'index.html'), html);
+  creatorCount += 1;
+}
+
+console.log(`预渲染完成：${count} 个游戏详情页 + ${staticCount} 个固定路由 + ${creatorCount} 个创作者主页（base=${BASE || '/'}，站点=${SITE_URL}）`);

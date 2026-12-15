@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowElbowDownLeft, MagnifyingGlass, X } from '@phosphor-icons/react';
 import { usePagedGameSearch } from '@/hooks/useGameSearch';
 import type { Game } from '@/api/types';
+import { imgFallback } from '@/lib/img';
 
 const HISTORY_KEY = 'jcgame.search-history';
 
@@ -179,6 +180,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
                       alt=""
                       className="h-12 w-[38px] shrink-0 rounded-[2px] object-cover"
                       loading="lazy"
+                      onError={imgFallback}
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[14px] font-medium">

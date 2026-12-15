@@ -343,7 +343,8 @@ export default function Upload() {
         description: [form.tagline],
         studio: { name: store.profile?.name || store.user?.name || form.developer, handle: store.user?.handle || getCurrentUser().handle },
         engine: effectiveEngine,
-        engineVersion: form.version,
+        // 引擎版本不是游戏版本：发布表单没有单独采集时留空，详情页会隐藏这一行
+        engineVersion: isEdit && editGame ? editGame.engineVersion : '',
         categories: form.cats,
         tags: form.tags,
         runMode: form.runMode,
@@ -359,7 +360,7 @@ export default function Upload() {
           ? editGame.keyart ?? shots[0]
           : shots[0],
         shots,
-        webBuild: launchUrl ? { entry: launchUrl.pathname, host: launchUrl.host, bytes: 0, engineVersion: form.version, launchUrl: launchUrl.href } : undefined,
+        webBuild: launchUrl ? { entry: launchUrl.pathname, host: launchUrl.host, bytes: 0, engineVersion: isEdit && editGame?.webBuild?.engineVersion ? editGame.webBuild.engineVersion : '', launchUrl: launchUrl.href } : undefined,
         download,
         // 编辑时把新版本说明追加到最前，不覆盖历史
         changelog: form.changelog.trim()

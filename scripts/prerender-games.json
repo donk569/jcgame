@@ -4,8 +4,10 @@
     "title": "Dash!Dash",
     "titleCn": "Dash!Dash",
     "tagline": "屋顶冲刺升级版本",
-    "cover": "https://hvnfewrdzvhpazfwducc.supabase.co/storage/v1/object/public/games/5c69f1cf-b545-424c-b72d-9b39fed2a496/1796810074753-7951e8e8644087ff3057bc67ec38e725.png",
-    "keyart": "https://hvnfewrdzvhpazfwducc.supabase.co/storage/v1/object/public/games/5c69f1cf-b545-424c-b72d-9b39fed2a496/1796810076699-__16x9.png"
+    "cover": "mirror/dash-dash/cover.jpg",
+    "keyart": "mirror/dash-dash/keyart.jpg",
+    "studioHandle": "2732376339",
+    "studioName": "donk"
   },
   {
     "slug": "dimension-leap",
@@ -13,7 +15,9 @@
     "titleCn": "维度转换者",
     "tagline": "等距视角的空间解谜，换一个视角，路就通了。",
     "cover": "covers/dimension-leap.webp",
-    "keyart": null
+    "keyart": null,
+    "studioHandle": "jc",
+    "studioName": "Leap Studio"
   },
   {
     "slug": "rooftop-dash",
@@ -21,6 +25,8 @@
     "titleCn": "天台疾行",
     "tagline": "自动奔跑，你只需要判断跳跃与挥剑的时机。",
     "cover": "covers/rooftop-dash.webp",
-    "keyart": "keyart/rooftop-dash-keyart.webp"
+    "keyart": "keyart/rooftop-dash-keyart.webp",
+    "studioHandle": "jc",
+    "studioName": "jc"
   }
 ]

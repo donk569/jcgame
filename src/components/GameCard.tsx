@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Play, ArrowUpRight } from '@phosphor-icons/react';
 import type { Game } from '@/api/types';
 import { formatCount } from '@/lib/format';
+import { imgFallback } from '@/lib/img';
 
 /** 图片打底的展示卡：文字压在图上，悬停浮起并露出运行方式 */
 export function GamePost({
@@ -30,7 +31,7 @@ export function GamePost({
       className={`post group block ${ratioClass} ${className}`}
       aria-label={`${game.titleCn} — ${game.runMode === 'web' ? '网页试玩' : '客户端下载'}`}
     >
-      <img src={game.cover} alt={`${game.titleCn} 封面`} loading="lazy" sizes={sizes} />
+      <img src={game.cover} alt={`${game.titleCn} 封面`} loading="lazy" sizes={sizes} onError={imgFallback} />
       <div className="post-shade" />
       <div className="absolute inset-x-0 bottom-0 p-4">
         <div className="flex items-center gap-1.5">
@@ -66,7 +67,7 @@ export function GameTile({ game }: { game: Game }) {
   return (
     <Link to={`/game/${game.slug}`} className="group block">
       <div className="cover transition-shadow duration-500 group-hover:shadow-[0_20px_40px_-24px_#000]">
-        <img src={game.cover} alt={`${game.titleCn} 封面`} loading="lazy" />
+        <img src={game.cover} alt={`${game.titleCn} 封面`} loading="lazy" onError={imgFallback} />
         <span className="absolute right-2 top-2 rounded-[2px] bg-ink-950/72 px-1.5 py-0.5 text-[10.5px] text-bone opacity-0 transition-opacity duration-300 group-hover:opacity-100">
           {game.runMode === 'web' ? '网页可玩' : '下载'}
         </span>
@@ -89,7 +90,7 @@ export function CatalogTile({ game }: { game: Game }) {
   return (
     <Link to={`/game/${game.slug}`} className="catalog-tile">
       <div className="catalog-tile-art">
-        <img src={game.cover} alt="" width={480} height={600} loading="lazy" />
+        <img src={game.cover} alt="" width={480} height={600} loading="lazy" onError={imgFallback} />
       </div>
       <div className="catalog-tile-caption">
         <h3>{game.titleCn}</h3>
@@ -115,6 +116,7 @@ export function GameRow({ game, index }: { game: Game; index?: number }) {
         alt=""
         className="h-[62px] w-[46px] shrink-0 rounded-[2px] object-cover"
         loading="lazy"
+        onError={imgFallback}
       />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[14px] font-medium transition-colors group-hover:text-brand">

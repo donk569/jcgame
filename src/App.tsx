@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import { motion, useReducedMotion } from 'framer-motion';
 import { SiteHeader } from './components/SiteHeader';
 import { SiteFooter } from './components/SiteFooter';
+import { OfflineNotice } from './components/OfflineNotice';
 import { ToastProvider } from './components/Toast';
 import Home from './pages/Home';
 import Explore from './pages/Explore';
@@ -109,6 +110,7 @@ export default function App() {
       <SiteHeader />
       <PageFrame />
       <SiteFooter />
+      <OfflineNotice />
     </ToastProvider>
   );
 }

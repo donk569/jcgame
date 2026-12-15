@@ -21,6 +21,7 @@ import { getGameLaunchUrl } from '@/lib/gameLaunch';
 import { useToast } from '@/components/Toast';
 import { useAppStore } from '@/store/AppStore';
 import { formatBytes, formatCount } from '@/lib/format';
+import { imgFallback } from '@/lib/img';
 import { useDocumentMeta } from '@/lib/pageMeta';
 import { useGame, useCreator, useGames } from '@/hooks/useData';
 import { HAS_BACKEND } from '@/api/supabase';
@@ -213,7 +214,7 @@ export default function GameDetail() {
       <Link to="/explore" className="inner-back"><ArrowLeft size={15} aria-hidden="true" />探索游戏</Link>
       <header className={`game-masthead ${game.keyart ? 'has-keyart' : ''}`}>
         <div className="game-masthead-art">
-          <img src={game.keyart ?? game.cover} alt={game.keyart ? '' : `${game.titleCn} 封面`} fetchPriority="high" />
+          <img src={game.keyart ?? game.cover} alt={game.keyart ? '' : `${game.titleCn} 封面`} fetchPriority="high" onError={imgFallback} />
         </div>
         <div className="game-masthead-copy">
           {meta}
@@ -251,6 +252,7 @@ export default function GameDetail() {
                   key={shots[shot]}
                   src={shots[shot]}
                   alt={`${game.titleCn} 画面 ${shot + 1}`}
+                  onError={imgFallback}
                   className="mx-auto block max-h-[620px] w-auto max-w-full"
                   initial={{ opacity: 0, scale: 1.01 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -272,7 +274,7 @@ export default function GameDetail() {
                     aria-label={`第 ${i + 1} 张画面`}
                     aria-pressed={i === shot}
                   >
-                    <img src={src} alt="" className="h-14 w-24 object-cover" loading="lazy" />
+                    <img src={src} alt="" className="h-14 w-24 object-cover" loading="lazy" onError={imgFallback} />
                   </button>
                 ))}
               </div>
@@ -307,7 +309,7 @@ export default function GameDetail() {
                     ['隔离域', game.webBuild?.host ?? '—'],
                   ]
                 : (game.download?.requirements ?? []).map((r) => [r.label, r.value])
-              ).map(([k, v], i) => (
+              ).filter(([, v]) => Boolean(v)).map(([k, v], i) => (
                 <div
                   key={k}
                   className={`flex items-baseline justify-between gap-6 px-4 py-3 ${
@@ -383,7 +385,7 @@ export default function GameDetail() {
                   ['版本', `v${game.version}`],
                   ['最后更新', game.updatedAt],
                   ['价格', game.price === 'free' ? '免费' : '付费'],
-                ].map(([k, v]) => (
+                ].filter(([, v]) => Boolean(v)).map(([k, v]) => (
                   <div key={k} className="flex items-baseline justify-between gap-3">
                     <dt className="text-[12.5px] text-muted">{k}</dt>
                     <dd className="mono text-right text-[12px] text-bone-dim">{v}</dd>
@@ -462,6 +464,7 @@ export default function GameDetail() {
             <img
               src={shots[shot]}
               alt={`${game.titleCn} 画面`}
+              onError={imgFallback}
               className="max-h-[84vh] w-auto max-w-full rounded-none border border-line"
             />
             <button

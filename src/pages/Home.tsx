@@ -24,6 +24,7 @@ import { getCategories, getEngines } from '@/api';
 import type { Game } from '@/api/types';
 import { useGames, useRemoteData } from '@/hooks/useData';
 import { formatCount } from '@/lib/format';
+import { imgFallback } from '@/lib/img';
 
 const categories = getCategories();
 const engines = getEngines();
@@ -99,6 +100,7 @@ function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<
             src={featured.keyart ?? featured.cover}
             alt=""
             className="h-full w-full scale-105 object-cover object-center blur-[2px] brightness-[0.95]"
+            onError={imgFallback}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/55 to-ink-950/75" />
           <div className="absolute inset-0 bg-[radial-gradient(80%_60%_at_78%_18%,#f0603c1c,transparent_65%)]" />
@@ -168,6 +170,7 @@ function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<
                     <img
                       src={games[8].cover}
                       alt={games[8].titleCn}
+                      onError={imgFallback}
                       className="rounded-none border border-white/15 shadow-[0_20px_40px_-16px_#000]"
                     />
                     <span className="mt-1.5 block truncate text-center text-[11px] text-bone-dim">
@@ -183,6 +186,7 @@ function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<
                   <img
                     src={featured.shots?.[0] ?? featured.keyart ?? featured.cover}
                     alt={featured.titleCn}
+                    onError={imgFallback}
                     className="aspect-[16/10] w-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.22,0.68,0,1)] group-hover:scale-[1.03]"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/35 to-transparent" />
@@ -304,6 +308,7 @@ function HomeContent({ games, creators }: { games: Game[]; creators: ReturnType<
                     alt=""
                     className="h-[46px] w-[35px] shrink-0 rounded-[2px] object-cover"
                     loading="lazy"
+                    onError={imgFallback}
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] font-medium transition-colors group-hover:text-brand">

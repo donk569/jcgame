@@ -4,6 +4,7 @@ import { animate, motion, useReducedMotion } from 'framer-motion';
 import { DotsThree, Heart } from '@phosphor-icons/react';
 import { GamePost } from '@/components/GameCard';
 import { useToast } from '@/components/Toast';
+import { imgFallback } from '@/lib/img';
 import { getCurrentUser } from '@/api';
 import type { Game } from '@/api/types';
 import { fetchApprovedWorks, fetchCreatorStats, type ActivityDay, type CreatorStats } from '@/api/stats';
@@ -174,6 +175,7 @@ export default function Dashboard() {
             <img
               src={featured.keyart ?? featured.cover}
               alt=""
+              onError={imgFallback}
               className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-[46%] object-cover object-center opacity-25 [mask-image:linear-gradient(to_right,transparent,black_45%)] md:block"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-ink-900 via-ink-900/92 to-transparent" />
@@ -552,6 +554,7 @@ export default function Dashboard() {
                   <img
                     src={g.cover}
                     alt=""
+                    onError={imgFallback}
                     className="h-11 w-8 shrink-0 rounded-[3px] object-cover"
                   />
                   <span className="min-w-0 flex-1 truncate text-[13px] transition-colors group-hover:text-brand">

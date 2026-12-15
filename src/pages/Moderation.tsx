@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { fetchReviewQueue, setGameReview, useCanModerate, type ReviewItem, type Submission } from '@/api/moderation';
 import { getDesktopDownloadUrl } from '@/api/distribution';
 import { getGameLaunchUrl } from '@/lib/gameLaunch';
+import { imgFallback } from '@/lib/img';
 
 export default function Moderation() {
   const canModerate = useCanModerate();
@@ -79,7 +80,7 @@ function ReviewRow({ item, onReviewed }: { item: ReviewItem; onReviewed: () => P
         <div className="flex flex-wrap gap-2" aria-label="待审预览图">
           {[item.cover, ...item.shots].filter(Boolean).map((image, index) => (
             <img key={index} src={image} alt={index === 0 ? '封面' : `截图 ${index}`}
-              loading="lazy" referrerPolicy="no-referrer" className="h-28 max-w-full object-contain" />
+              loading="lazy" referrerPolicy="no-referrer" onError={imgFallback} className="h-28 max-w-full object-contain" />
           ))}
         </div>
       )}

@@ -9,8 +9,8 @@
 | **https://donk569.github.io/jcgame/** | GitHub Pages，链接干净、无查询参数，**发人用这个** |
 | https://jcgame.app.workbuddy.host/?sharecode=YHQCG3L3MY | 平台托管（国内节点，速度更快，但链接带 sharecode） |
 
-两处是同一份代码。GitHub Pages 走 `gh-pages` 分支的构建产物（`npm run build:gh`），
-平台那版走 `server.mjs` + `site/`。
+两处是同一份源码。GitHub Pages 走 `gh-pages` 分支的构建产物（`npm run build:gh`），
+平台那版走 `server.mjs` + `site/`（注意：平台托管那份目前是 12 月初的旧构建，需要重新发布才会更新）。
 
 > Vercel 也部署过（`jcgame.vercel.app`），但 `vercel.app` 在国内 DNS 被污染、直连超时，
 > 不推荐作为对外地址，保留 `vercel.json` 仅为将来备用。
@@ -34,9 +34,15 @@ npm start        # 生产静态服务器（读 PORT），带 SPA 回退
 ### GitHub Pages 部署
 
 ```bash
-npm run build:gh
-cd dist && git add -A && git commit -m "deploy" && git push -f origin gh-pages
+npm run sync:games                # 拉线上作品 → 静态兜底快照 + 图片镜像 + 预渲染清单
+npm run build:gh                  # tsc -b && vite build --base=/jcgame/ && 预渲染 && 404.html/.nojekyll
+node scripts/copy-dist.mjs        # dist → site（平台托管那份也一起更新）
+cd site && git add -A && git commit -m "deploy" && git push origin gh-pages
+cd .. && git add -A && git commit -m "..." && git push origin main
 ```
+
+> `sync:games` 会生成 `public/data/games-snapshot.json` 并把 Supabase Storage 上的封面/截图镜像到 `public/art/mirror/`；
+> 访客连不上 `*.supabase.co` 时前端自动用这份快照兜底，预渲染的分享卡也用本地镜像图。
 
 `build:gh` 做三件事：`--base=/jcgame/`（子路径部署，路由 basename 会自动跟随
 `import.meta.env.BASE_URL`）、把 `index.html` 复制成 `404.html`（Pages 没有服务端重写，
@@ -59,7 +65,7 @@ DNS 加一条 CNAME 记录指向 `donk569.github.io`，然后在仓库 Settings 
 | `/creator/:handle` | 开发者主页 | 横幅 + 压边头像、作品、关于 |
 | `/me` | 工作台 | 我的游戏 / 草稿 / 收藏 / 点赞 / 资料 / 设置，含 7 天趋势图与最近动态 |
 
-演示入口：`/game/neon-drift`（网页试玩）、`/game/ink-tide`（客户端下载）、`/game/tundra-courier`（无截图状态）。
+线上现有作品（2026-12-15）：`/game/dash-dash`、`/game/dimension-leap`、`/game/rooftop-dash`，均为客户端下载。
 
 ## 结构
 
@@ -97,14 +103,18 @@ public/art/            # 封面 / 截图 / 主视觉
 
 ## 现在能做什么 / 还没做什么
 
-已实现：六个页面的视觉与路由、搜索与筛选、收藏与点赞、试玩浮层完整状态机（加载进度 → 运行 → 失败重试）、
-上传向导的动态表单与校验、草稿与发布反馈、截图灯箱与切换、抽屉、滑块、视差、移动端菜单。
+已实现（2026-12-15 现状，细节见 `PROJECT-STATUS.md` 与 `docs/EDGE-CASES.md`）：
+真实账号（邮箱注册 + 滑块验证 + 验证码 + 找回密码 + GitHub OAuth）、作品发布/编辑/追加版本/草稿、私有桶签名下载、
+网页试玩沙箱、评论回复、举报、审核队列、通知、7 日统计、服务端搜索、静态兜底快照与本地图片镜像、
+游戏/创作者主页/固定路由预渲染与分享卡片、键盘可达与移动端回归。
 
-未实现：真实登录、真实文件上传与存储、试玩 iframe 接入、下载分发、支付、后台管理。
-数据层已隔离，接口形状见 `DESIGN.md` §13。
+还没做 / 需要人工：
+- 自定义 SMTP（目前用 Supabase 自带发件，额度低）——见 `docs/LAUNCH-CHECKLIST.md`
+- 数据库物理删号、彻底堵死绕过前端的注册（需要 Edge Function + service_role）
+- 网页试玩 ZIP 自动解压托管、支付、国内后端迁移
 
 ## 素材
 
 12 张封面 + 3 张截图 + 1 张主视觉为 AI 生成，经 `scripts/optimize-art.mjs` 处理（裁掉生成水印、缩放、WebP，
-单张 70–230KB）。每个游戏一种画风，避免全站同一张占位图。开发者头像用「首字 + 辅助色」字母块，不伪造真人照片。
-站内数据（上架数、粉丝数、试玩数）为演示数据。
+单张 70–230KB）。线上真实作品的封面与截图由开发者上传，`sync:games` 会镜像一份到站内。
+开发者头像用「首字 + 辅助色」字母块，不伪造真人照片。
