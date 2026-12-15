@@ -8,18 +8,20 @@
 
 ## P0 · 发链接前必须确认
 
-### 1. 审核待审作品《奥林匹斯TCG》
+### 1. ~~审核待审作品《奥林匹斯TCG》~~（已处理，2026-12-15）
 
-- 现状：库里有一条 `pending` 提交，提交者是 `SuotomeAi`（2313736430@qq.com），
-  Godot 4.7.2、安装包 21.9 MB，简介只有一句「一款希腊神话打牌的」。
-- 操作：用 `2732376339@qq.com` 登录 → 打开 `/moderation/` → 预览封面截图、下载安装包检查 → 「审核通过」或填理由「驳回提交」。
-- 建议：通过前让对方补一句完整简介与截图说明；不通过就写清理由。
-- 通过后：线上目录会立刻出现它；但**离线快照、分享卡片、创作者主页**要重跑构建才带上：
+- 已下载审核包检查：里面是 Godot 的「网页导出」（`index.html` + `index.wasm` + `index.data` + `index.js`），没有 Windows 可执行文件；
+  网页导出包解压后双击 `index.html` 在浏览器里跑不起来（file:// 限制，需要 HTTP 服务），而提交选的是「客户端下载」，
+  玩家下载后打不开；简介也只有一句「一款希腊神话打牌的」。
+- 已驳回，并给提交者 `SuotomeAi`（2313736430@qq.com）留了具体原因与改法：
+  改选「网页试玩」并填已部署的 HTTPS 试玩地址，或重新导出桌面版安装包再提交，顺便补全简介。
+  对方登录后在工作台「审核进度」能看到原因，改完可「编辑后重交 / 直接重新提交」。
+- 当前审核队列为空。如果你不同意这个判断，用 `2732376339@qq.com` 登录 `/moderation/` 无法直接翻案（驳回后不在队列里），
+  可以让对方重新提交，或告诉我把它改回待审。
+- 以后有新作品通过审核，记得重跑构建让离线快照 / 分享卡 / sitemap 带上它：
   ```bash
-  npm run sync:games
-  npm run build:gh
-  node scripts/copy-dist.mjs
-  cd site && git add -A && git commit -m "deploy: add olympus-tcg" && git push origin gh-pages
+  npm run sync:games && npm run build:gh && node scripts/copy-dist.mjs
+  cd site && git add -A && git commit -m "deploy: 新作品" && git push origin gh-pages
   ```
 
 ### 2. Supabase 邮件发送（注册验证码 / 重置密码）

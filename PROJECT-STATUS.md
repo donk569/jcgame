@@ -172,3 +172,13 @@ cd site && git add -A && git commit -m "deploy: xxx" && git push -f origin gh-pa
 ### 5. 待你手动处理
 
 见 [`docs/LAUNCH-CHECKLIST.md`](LAUNCH-CHECKLIST.md)：审核待审作品《奥林匹斯TCG》、Supabase 自定义 SMTP、回调地址白名单、平台托管旧构建、密钥轮换等。
+
+---
+
+## 八、公测收尾续做（2026-12-15 晚）
+
+- **审核队列处理**：下载检查待审 `olympus-tcg-e6a5f9`（奥林匹斯TCG）的安装包，确认是 Godot 网页导出（`index.html/.wasm/.data`，无 exe），以「客户端下载」发布后玩家解压双击无法运行，简介仅一句。已 `rejected` 并在 `review_note` 写明原因与改法（改「网页试玩」+ HTTPS 地址，或重新导出桌面版），提交者在工作台可见并可重交。当前队列为空。
+- **首页文案对齐真实数据**（`Home.tsx`）：「正在热玩」副标题改为「按试玩次数排的」（实际按 `plays` 排序）；「编辑精选」去掉虚构的「每周四更新，三位编辑各自提名」改「站长手挑，不看数据只看手感」；「最新上架 / 过去 48 小时」改「最近发布的作品」；≤4 款时不再渲染空的「最近更新」侧栏；「两种发布方式」去掉「同一个游戏也可以两种都给」（详情页实际只支持一种运行方式）；开发者区块合并 `creators` 表与作品 `studio` 发布者（donk 之前不出现在首页开发者卡片），副标题改真实人数；发布面板示例文件名改为占位名（不再用 neon-drift）。
+- **SEO 收尾**：`prerender.mjs` 生成 `dist/sitemap.xml`（首页/探索/作品/创作者）与 `dist/robots.txt`；登录/注册/发布/工作台/审核/重置密码 6 个私有路由预渲染页加 `<meta name="robots" content="noindex">`。
+- **库层加固**：新增并执行 `supabase/drafts-limit.sql` —— `drafts` BEFORE INSERT 触发器限制每用户最多 12 条草稿（与前端一致，防直接调 REST 无限写入）；`boundary-tests.sql` 回归 **13/13 符合预期**。
+- **部署**：`gh-pages 7c0846e`、`main 8023abc`，线上 bundle `index-DFy3YeHJ.js`；线上 `smoke:edge` 20/20；`/robots.txt`、`/sitemap.xml` 200，`/login/` 已带 noindex；首页文案与开发者卡片核对通过（2 位开发者，含 donk）。
