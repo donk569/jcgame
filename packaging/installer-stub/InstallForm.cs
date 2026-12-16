@@ -20,6 +20,9 @@ namespace JCGameSetup
         private readonly Button _btnInstall = new Button();
         private readonly Button _btnCancel = new Button();
         private readonly Button _btnDone = new Button();
+        private readonly Label _lblTitle = new Label();
+        private readonly Label _lblSub = new Label();
+        private readonly Label _lblIntro = new Label();
         private readonly Label _lblWhere = new Label();
         private readonly Label _lblHint = new Label();
         private readonly Label _lblStatus = new Label();
@@ -70,35 +73,26 @@ namespace JCGameSetup
             }
             Controls.Add(_picCover);
 
-            // 标题区
-            var lblTitle = new Label
-            {
-                Text = "安装 " + appName,
-                Font = new Font("Microsoft YaHei UI", 17F, FontStyle.Bold, GraphicsUnit.Point),
-                ForeColor = Color.FromArgb(24, 22, 20),
-                AutoSize = true,
-                MaximumSize = new Size(470, 0),
-                Location = new Point(220, 32),
-            };
-            Controls.Add(lblTitle);
+            // 标题区（安装页显示，进度页隐藏，避免和「正在安装…」重叠）
+            _lblTitle.Text = "安装 " + appName;
+            _lblTitle.Font = new Font("Microsoft YaHei UI", 17F, FontStyle.Bold, GraphicsUnit.Point);
+            _lblTitle.ForeColor = Color.FromArgb(24, 22, 20);
+            _lblTitle.AutoSize = true;
+            _lblTitle.MaximumSize = new Size(470, 0);
+            _lblTitle.Location = new Point(220, 32);
+            Controls.Add(_lblTitle);
 
-            var lblSub = new Label
-            {
-                Text = "版本 " + (version.Length > 0 ? version : "1.0.0") + "  ·  " + publisher,
-                ForeColor = Color.FromArgb(120, 114, 106),
-                AutoSize = true,
-                Location = new Point(222, 78),
-            };
-            Controls.Add(lblSub);
+            _lblSub.Text = "版本 " + (version.Length > 0 ? version : "1.0.0") + "  ·  " + publisher;
+            _lblSub.ForeColor = Color.FromArgb(120, 114, 106);
+            _lblSub.AutoSize = true;
+            _lblSub.Location = new Point(222, 78);
+            Controls.Add(_lblSub);
 
-            var lblIntro = new Label
-            {
-                Text = "选择安装位置后点击「安装」。\r\n安装程序会创建桌面快捷方式，快捷方式图标使用游戏封面。",
-                ForeColor = Color.FromArgb(70, 66, 60),
-                AutoSize = true,
-                Location = new Point(222, 112),
-            };
-            Controls.Add(lblIntro);
+            _lblIntro.Text = "选择安装位置后点击「安装」。\r\n安装程序会创建桌面快捷方式，快捷方式图标使用游戏封面。";
+            _lblIntro.ForeColor = Color.FromArgb(70, 66, 60);
+            _lblIntro.AutoSize = true;
+            _lblIntro.Location = new Point(222, 112);
+            Controls.Add(_lblIntro);
 
             _lblWhere.Text = "安装位置";
             _lblWhere.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold, GraphicsUnit.Point);
@@ -215,10 +209,16 @@ namespace JCGameSetup
                 if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrEmpty(dlg.SelectedPath))
                 {
                     var picked = dlg.SelectedPath;
-                    // 选到的是盘符根目录或已存在的通用目录时，自动加一级游戏名子目录，卸载时不会误删其它文件
+                    // 选到非空的已有目录（或盘符根目录）时自动加一级游戏名子目录，卸载时不会误删别的文件；空文件夹直接用
                     var trimmed = picked.TrimEnd('\\', '/');
                     var root = Path.GetPathRoot(picked).TrimEnd('\\', '/');
-                    if (string.Equals(trimmed, root, StringComparison.OrdinalIgnoreCase) || Directory.Exists(picked))
+                    bool nonEmpty = false;
+                    try
+                    {
+                        nonEmpty = Directory.Exists(picked) && Directory.GetFileSystemEntries(picked).Length > 0;
+                    }
+                    catch { }
+                    if (string.Equals(trimmed, root, StringComparison.OrdinalIgnoreCase) || nonEmpty)
                     {
                         picked = Path.Combine(picked, SetupUtil.SafeName(_appName));
                     }
@@ -289,6 +289,9 @@ namespace JCGameSetup
         private void SetBusy(bool busy)
         {
             _installing = busy;
+            _lblTitle.Visible = !busy && !_finished;
+            _lblSub.Visible = !busy && !_finished;
+            _lblIntro.Visible = !busy && !_finished;
             _lblWhere.Visible = !busy && !_finished;
             _txtPath.Visible = !busy && !_finished;
             _btnBrowse.Visible = !busy && !_finished;
@@ -320,6 +323,9 @@ namespace JCGameSetup
         {
             _installing = false;
             _finished = true;
+            _lblTitle.Visible = false;
+            _lblSub.Visible = false;
+            _lblIntro.Visible = false;
             _lblWhere.Visible = false;
             _txtPath.Visible = false;
             _btnBrowse.Visible = false;
