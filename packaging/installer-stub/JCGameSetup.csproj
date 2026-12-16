@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    JCGame 通用安装程序「桩」(installer stub)
+
+    编译：npm run build:stub  （等价于 dotnet build packaging/installer-stub -c Release）
+    产物：packaging/installer-stub/bin/Release/net48/JCGameSetup.exe
+         由 scripts/build-stub.mjs 复制到 public/installer/stub.bin
+
+    设计：桩本身只负责「安装流程」，不自带游戏内容。
+    发布时浏览器把 封面生成的 .ico 注入为桩的图标（resedit），
+    再把 [游戏包][配置 JSON][44 字节尾标] 依次追加到桩后面：
+        [桩 PE 字节][payload][config][magic(8)][payloadOff(8)][payloadLen(8)][configOff(8)][configLen(8)]
+    安装时桩读取自己的尾标与配置，解压 payload 到用户选择的目录，
+    写图标文件、建桌面/开始菜单快捷方式（图标用封面）、登记卸载项。
+    卸载程序是「桩+配置」的裁剪副本（不含 payload），所以体积很小。
+
+    目标框架用 net48：Windows 10/11 自带 .NET Framework 4.8，无需额外运行时。
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>7.3</LangVersion>
+    <AssemblyName>JCGameSetup</AssemblyName>
+    <RootNamespace>JCGameSetup</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <Deterministic>true</Deterministic>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <Optimize>true</Optimize>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <AssemblyTitle>JCGame 安装程序</AssemblyTitle>
+    <Product>JCGame</Product>
+    <Company>JCGame</Company>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.0.0</Version>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Web.Extensions" />
+  </ItemGroup>
+
+</Project>

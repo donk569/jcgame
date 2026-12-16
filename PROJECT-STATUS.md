@@ -220,3 +220,37 @@ cd site && git add -A && git commit -m "deploy: xxx" && git push -f origin gh-pa
 - 构建期快照从 `public/data/games-snapshot.json` 移到 `scripts/games-snapshot.json`（不再随站点发布）；`sync-games.mjs` / `prerender.mjs` 同步改路径。
 - 保留：`public/art/mirror/` 本地镜像图（预渲染的 og:image / 创作者页封面用，微信等国内爬虫能抓到）；`imgFallback` 占位图保留。
 - `edge-smoke` 恢复为「拦掉 supabase.co → 三页显示读不到」三项，共 15 项。
+
+---
+
+## 十一、安装程序自动封装与下载加速（2026-12-16）
+
+**需求**：上传的是安装包时，玩家下载后要走正常软件安装流程（选安装路径 → 安装完在桌面生成快捷方式），安装程序本体和快捷方式都要用上传的封面做图标；同时优化玩家反馈的下载慢。
+
+### 1. 安装程序自动封装（浏览器端完成，不需要后端）
+
+- **安装程序桩** `packaging/installer-stub/`（C# WinForms，`net48`，Windows 10/11 自带 .NET Framework 4.8 免运行时）：`npm run build:stub` 编译并复制到 `public/installer/stub.bin`（约 120 KB）。
+  - 单页向导：左侧封面 + 安装位置输入/浏览 → 进度条 → 完成页（可勾选「立即运行」）；默认装到 `%LOCALAPPDATA%\Programs\<游戏名>`（无需管理员权限），可选任意目录。
+  - 解压 ZIP / 落盘单文件 EXE（带 zip-slip 防护）→ 写 `game-icon.ico` → 写 `.jcgame-install` 标记 → 生成裁剪版 `Uninstall.exe`（桩+配置，不含 payload）→ 桌面快捷方式 `<游戏名>.lnk`、开始菜单快捷方式与卸载入口 → 写 `HKCU\...\Uninstall\<appId>`（设置→应用里可卸载，带封面图标）→ 尾部追加 `[桩 PE][payload][配置 JSON][44 字节尾标 JCGINST1]` 的格式被桩读取。
+  - 静默模式 `/S /D=<目录> /NOLAUNCH /SHORTCUTDIR=<目录>` 供自动化验证（`/SHORTCUTDIR` 只给测试用）。
+- **浏览器端封装** `src/lib/installer.ts` + `src/lib/ico.ts` + `src/lib/zipList.ts`（按需动态加载，独立 chunk 约 75 KB）：
+  - 封面 → 多尺寸 `.ico`（256/128/64/48/32/16，PNG 帧，中心裁切）与向导侧栏 JPG；`resedit` 把 `.ico` 注入桩的图标资源组（安装程序本体图标=封面）。
+  - 读 ZIP 中央目录（不解压）自动识别主程序 EXE（排除 UnityCrashHandler / 卸载程序 / 运行库安装器），发布页可下拉/手改。
+  - 发布时在浏览器里合成 `GameName-Setup-x.y.z.exe` 再上传到 `game-builds`（约增加 0.4 MB；仍受 Supabase 单文件 50 MB 上限约束）；`download.installer = { wrapped, icon:'cover', mainExe }` 落库。
+  - 已是安装程序的 EXE（文件名含 setup/install 或含 Nullsoft/Inno 特征）：只替换图标（`patchInstallerIcon`），保留其原有安装流程；7z/MSI/其他按原文件分发。
+- **发布页**（`Upload.tsx`）：选中安装包即分析并展示封装说明、主程序选择、接近 50 MB 的提醒；自动封装时隐藏「桌面快捷方式」勾选项（固定创建）；发布按钮显示阶段（生成安装程序 → 上传）。旧作品编辑不换包时逻辑不变。
+- **详情页**（`GameDownload.tsx`）：`wrapped` 作品提示「运行安装程序后可选择安装位置，安装完成后在桌面创建快捷方式（图标为游戏封面）」。
+- 保留了手动打包的 `packaging/windows-installer.nsi` 并补强：`/DICON` 指定的封面 ico 会随包安装为 `game-icon.ico`，桌面/开始菜单快捷方式与卸载项图标统一指向它；`node scripts/gen-ico.mjs <封面> <out.ico>` 可直接由封面生成 ico。
+
+### 2. 下载加速
+
+- `src/lib/download.ts`：先 `HEAD` 拿体积（不支持的源退回 `GET` 取消）+ 2 字节 `Range` 请求确认支持分段（只依赖 206 状态码，不依赖未暴露的 `Content-Range`）；支持则 **6 并发连接、每段 2 MB** 拉取并按偏移写入内存，完成后一次性交给浏览器保存；单段失败最多重试 3 次；分段下载失败/不支持/超过 300 MB 时回退浏览器原生下载。
+- 详情页进度条：百分比、已下载/总量、实时速度、剩余时间、取消按钮；回退时提示「该下载源不支持多线程加速，已交给浏览器直接下载」。
+- `createSignedUrl` 有效期 900s → **6 小时**，避免慢速网络下大文件下到一半签名过期；上传设置 `cacheControl: 3600`。
+- 实测：Supabase 存储单连接约 2.7 MB/s，6 线程浏览器端 ~5.9 MB/s（35 MB 文件 5.7s）；GitHub Releases 无 CORS 头（浏览器无法分段读取）→ 自动回退原生下载并提示。
+
+### 3. 验证
+
+- 浏览器端（真实 Chrome + 本地 dev/生产构建）：ZIP 识别主程序 → 合成安装程序（471 KB 测试包）→ 静默安装到临时目录：文件解压正确、桌面/开始菜单/卸载快捷方式齐全且目标与 `game-icon.ico` 图标路径正确、卸载后目录与快捷方式清理干净；安装程序 PE 图标提取出来与封面一致。
+- 详情页 E2E：`rooftop-dash`（签名 URL）进度条推进、最终 blob 28,035,064 字节与源文件一致；`dash-dash`（GitHub 外链）走回退提示并触发原生下载；生产构建 `/jcgame/` 子路径下同样通过，无 console error。
+- 已知边界：Supabase 免费计划单文件 50 MB，自动封装后超出需改用外部直链（不封装）；GitHub Releases 等不支持 CORS 的外链无法多线程加速。

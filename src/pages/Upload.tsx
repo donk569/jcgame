@@ -17,6 +17,8 @@ import { uploadDesktopBuild } from '@/api/distribution';
 import { fetchMyGames, toStoredAsset, updateMyGame } from '@/api/manage';
 import { HAS_BACKEND } from '@/api/supabase';
 import { getGameLaunchUrl } from '@/lib/gameLaunch';
+import { installerFileName } from '@/lib/installerName';
+import type { BuildPlan } from '@/lib/installer';
 import type { DraftForm, DownloadBuild, Game } from '@/api/types';
 import { getCategories, getEngines, getEngineBuildGuide, getCurrentUser } from '@/api';
 import { formatBytes } from '@/lib/format';
@@ -49,6 +51,8 @@ const initial = {
   engineOther: '',
   launchUrl: '',
   build: null as Picked | null,
+  /** ZIP 包里供桌面快捷方式指向的主程序（相对安装目录的路径） */
+  mainExe: '',
   /** 超过 50 MB 的包走外部直链（GitHub Releases / 对象存储），与 build 二选一 */
   downloadUrl: '',
   /** 安装程序是否创建桌面快捷方式（详情页据此提示「选择安装位置，安装后从桌面启动」） */
@@ -91,6 +95,10 @@ export default function Upload() {
   const [editGame, setEditGame] = useState<Game | null>(null);
   const [editLoading, setEditLoading] = useState(Boolean(editSlug));
   const [editError, setEditError] = useState('');
+  /** 上传的构建包分析结果：决定是否自动封装安装程序 / 替换图标 */
+  const [plan, setPlan] = useState<BuildPlan | null>(null);
+  const [planning, setPlanning] = useState(false);
+  const [publishStage, setPublishStage] = useState('');
 
   const [step, setStep] = useState(restored ? Math.min(Math.round((restored.progress / 100) * 3), 3) : 0);
   const [form, setForm] = useState(() => {
@@ -145,6 +153,7 @@ export default function Upload() {
           build: game.download?.storagePath
             ? { name: game.download.fileName || '已上传安装包', size: game.download.bytes, url: game.download.storagePath }
             : null,
+          mainExe: game.download?.installer?.mainExe ?? '',
           downloadUrl: game.download && !game.download.storagePath ? (game.download.file ?? '') : '',
           desktopShortcut: game.download?.desktopShortcut ?? true,
           platforms: game.runMode === 'download' ? (game.platforms.length ? game.platforms : ['Windows']) : ['Windows'],
@@ -214,6 +223,9 @@ export default function Upload() {
         } else if (form.build?.file && !/\.(zip|7z|exe|msi|dmg|tar\.gz)$/i.test(form.build.name)) {
           e.build = '不支持这个文件格式';
         }
+        if (form.build?.file && plan?.mode === 'wrap-zip' && !form.mainExe.trim()) {
+          e.mainExe = '请填写压缩包内的主程序（EXE），桌面快捷方式会指向它';
+        }
         if (form.platforms.length !== 1) e.platforms = '每个安装包需要对应一个平台';
       }
       if (!form.version.trim()) e.version = '填一个版本号，例如 1.0.0';
@@ -241,6 +253,32 @@ export default function Upload() {
     if (!v || form.tags.includes(v) || form.tags.length >= 8) return;
     set('tags', [...form.tags, v]);
     setTagInput('');
+  };
+
+  /** 选中安装包后立刻分析：ZIP/EXE 会被自动封装成带封面图标、可选安装路径、建桌面快捷方式的安装程序 */
+  const handleBuildPicked = (f: Picked) => {
+    set('build', f);
+    set('mainExe', '');
+    setPlan(null);
+    if (!f.file) return;
+    const file = f.file;
+    setPlanning(true);
+    // resedit（PE 资源编辑）体积不小，按需加载，不拖慢首页
+    import('@/lib/installer')
+      .then(({ inspectBuildFile }) => inspectBuildFile(file))
+      .then((result) => {
+        setPlan(result);
+        if (result.mode === 'wrap-exe') set('mainExe', f.name);
+        else if (result.mode === 'wrap-zip') set('mainExe', result.candidates[0] ?? '');
+      })
+      .catch(() => setPlan({ mode: 'raw', candidates: [], note: '构建包分析失败，将按原文件分发。' }))
+      .finally(() => setPlanning(false));
+  };
+
+  const clearBuild = () => {
+    set('build', null);
+    set('mainExe', '');
+    setPlan(null);
   };
 
   async function publish() {
@@ -308,16 +346,64 @@ export default function Upload() {
       const externalUrl = form.runMode === 'download' ? form.downloadUrl.trim() : '';
       let download: DownloadBuild | undefined;
       if (packageFile && ownerId) {
-        const storagePath = uploadedPackages.current.get(packageFile) ?? await uploadDesktopBuild(ownerId, packageFile);
-        uploadedPackages.current.set(packageFile, storagePath);
+        // 先按封面 + 构建包合成真正的 Windows 安装程序（或给现成安装程序换图标），再上传
+        const coverSource: Blob | string = form.cover?.file ?? cover;
+        const wrapZip = plan?.mode === 'wrap-zip';
+        const wrapExe = plan?.mode === 'wrap-exe';
+        const wrap = wrapZip || wrapExe;
+        const mainExe = wrapZip ? form.mainExe.trim().replace(/\\/g, '/') : packageFile.name;
+        let uploadName = packageFile.name;
+        let uploadBytes = packageFile.size;
+        let installerInfo: DownloadBuild['installer'];
+        if (wrap) {
+          uploadName = installerFileName(form.titleEn.trim() || slug, form.version.trim());
+          installerInfo = { wrapped: true, icon: 'cover', mainExe };
+        } else if (plan?.mode === 'patch-icon') {
+          installerInfo = { patched: true, icon: 'cover' };
+        }
+        let storagePath = uploadedPackages.current.get(packageFile);
+        if (!storagePath) {
+          let uploadBlob: Blob = packageFile;
+          if (wrap) {
+            setPublishStage('正在生成安装程序（写入封面图标）…');
+            const { buildWrappedInstaller, loadInstallerStub } = await import('@/lib/installer');
+            const stub = await loadInstallerStub();
+            const wrapped = await buildWrappedInstaller({
+              stub,
+              payload: packageFile,
+              kind: wrapZip ? 'zip' : 'exe',
+              cover: coverSource,
+              meta: {
+                appName: form.title.trim() || '游戏',
+                appId: slug,
+                version: form.version.trim() || '1.0.0',
+                publisher: store.profile?.name || store.user?.name || form.developer || 'JCGame',
+                exeName: mainExe,
+                homepage: `${window.location.origin}${import.meta.env.BASE_URL}game/${slug}/`,
+              },
+            });
+            uploadBlob = wrapped.blob;
+            uploadBytes = wrapped.bytes;
+          } else if (plan?.mode === 'patch-icon') {
+            setPublishStage('正在替换安装程序图标…');
+            const { patchInstallerIcon } = await import('@/lib/installer');
+            const patched = await patchInstallerIcon(packageFile, coverSource);
+            uploadBlob = patched.blob;
+            uploadBytes = patched.bytes;
+          }
+          setPublishStage('正在上传安装包…');
+          storagePath = await uploadDesktopBuild(ownerId, uploadBlob, uploadName);
+          uploadedPackages.current.set(packageFile, storagePath);
+        }
         download = {
           platform: form.platforms[0] as DownloadBuild['platform'],
           arch: '',
-          bytes: packageFile.size,
+          bytes: uploadBytes,
           file: '',
-          fileName: packageFile.name,
+          fileName: uploadName,
           storagePath,
-          desktopShortcut: form.desktopShortcut,
+          desktopShortcut: wrap ? true : form.desktopShortcut,
+          installer: installerInfo,
           requirements: [],
         };
       } else if (externalUrl && isValidDownloadUrl(externalUrl)) {
@@ -409,6 +495,7 @@ export default function Upload() {
     } finally {
       submissionInProgress.current = false;
       setSubmitting(false);
+      setPublishStage('');
     }
   }
 
@@ -838,16 +925,61 @@ export default function Upload() {
                           label="安装包"
                           required
                           error={errors.build}
-                          hint="Windows 可上传安装程序（EXE / MSI），也可上传 ZIP。桌面快捷方式由安装程序创建。"
+                          hint="Windows 推荐上传游戏文件夹打成的 ZIP（或未打包的主程序 EXE），平台会自动封装成安装程序：可选安装位置、创建带封面图标的桌面快捷方式。现成的安装程序会替换为封面图标；7z / MSI 按原文件分发。"
                         >
                           <DropZone
                             accept=".zip,.7z,.exe,.msi,.dmg,.tar.gz"
                             label="拖入安装包，或点击选择"
                             icon={<FileArchive size={22} weight="duotone" />}
                             value={form.build}
-                            onChange={(f) => set('build', f)}
-                            onClear={() => set('build', null)}
+                            onChange={handleBuildPicked}
+                            onClear={clearBuild}
                           />
+                          {planning && (
+                            <p className="field-hint" role="status">正在分析构建包，识别主程序…</p>
+                          )}
+                          {plan && !planning && form.build?.file && (
+                            <div className="mt-3 border-l-2 border-brand/40 pl-3.5 py-1 text-[12.5px] leading-relaxed text-muted">
+                              <p className="text-bone-dim">{plan.note}</p>
+                              {(plan.mode === 'wrap-zip' || plan.mode === 'wrap-exe') && form.build.size > 49 * 1024 * 1024 && (
+                                <p className="mt-1 text-warm">
+                                  注意：自动封装会增加约 0.4 MB，而这个包已经接近单文件 50 MB 上限，上传可能被拒。建议压缩一下包体，或改用外部下载地址。
+                                </p>
+                              )}
+                              {plan.mode === 'wrap-zip' && (
+                                <div className="mt-2.5">
+                                  <label className="field-label" htmlFor="main-exe">
+                                    启动程序（桌面快捷方式指向它）
+                                  </label>
+                                  <input
+                                    id="main-exe"
+                                    className="input mono"
+                                    list="main-exe-options"
+                                    value={form.mainExe}
+                                    onChange={(e) => set('mainExe', e.target.value)}
+                                    aria-invalid={Boolean(errors.mainExe)}
+                                    placeholder="例如 Game.exe 或 MyGame/Game.exe"
+                                  />
+                                  {plan.candidates.length > 0 && (
+                                    <datalist id="main-exe-options">
+                                      {plan.candidates.map((candidate) => (
+                                        <option key={candidate} value={candidate} />
+                                      ))}
+                                    </datalist>
+                                  )}
+                                  {errors.mainExe ? (
+                                    <p className="field-error">{errors.mainExe}</p>
+                                  ) : (
+                                    <p className="field-hint">
+                                      {plan.candidates.length > 0
+                                        ? '已从压缩包里找到这些 EXE，默认选了最像主程序的那个，可改。'
+                                        : '压缩包里没识别到 EXE，请手动填写主程序在包内的相对路径（例如 Game/MyGame.exe）。'}
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </Field>
 
                         <Field
@@ -868,15 +1000,22 @@ export default function Upload() {
                           />
                         </Field>
 
-                        <label className="flex items-center gap-2 text-[12.5px] text-bone-dim">
-                          <input
-                            type="checkbox"
-                            className="h-3.5 w-3.5 accent-[var(--color-brand)]"
-                            checked={form.desktopShortcut}
-                            onChange={(e) => set('desktopShortcut', e.target.checked)}
-                          />
-                          安装程序会在桌面创建快捷方式
-                        </label>
+                        {(plan?.mode === 'wrap-zip' || plan?.mode === 'wrap-exe') ? (
+                          <p className="text-[12.5px] text-bone-dim">
+                            <Check size={12} weight="bold" className="mr-1 inline text-teal" />
+                            安装程序会自动选择安装位置并在桌面创建快捷方式，安装程序与快捷方式图标均使用封面。
+                          </p>
+                        ) : (
+                          <label className="flex items-center gap-2 text-[12.5px] text-bone-dim">
+                            <input
+                              type="checkbox"
+                              className="h-3.5 w-3.5 accent-[var(--color-brand)]"
+                              checked={form.desktopShortcut}
+                              onChange={(e) => set('desktopShortcut', e.target.checked)}
+                            />
+                            安装程序会在桌面创建快捷方式
+                          </label>
+                        )}
                       </>
                     )}
 
@@ -931,7 +1070,9 @@ export default function Upload() {
                         ['开发者', form.developer || '—'],
                         ['版本', form.version || '—'],
                         ['构建产物', form.build
-                          ? `${form.build.name}（${formatBytes(form.build.size)}）`
+                          ? (plan?.mode === 'wrap-zip' || plan?.mode === 'wrap-exe')
+                            ? `${form.build.name}（${formatBytes(form.build.size)}）→ 自动生成安装程序${form.mainExe ? `，启动 ${form.mainExe}` : ''}`
+                            : `${form.build.name}（${formatBytes(form.build.size)}）`
                           : form.downloadUrl.trim()
                             ? `外部直链（${fileNameFromUrl(form.downloadUrl.trim())}）`
                             : '未上传'],
@@ -1013,10 +1154,10 @@ export default function Upload() {
               ) : (
                 <button
                   className="btn btn-primary btn-sm"
-                  disabled={submitting}
+                  disabled={submitting || planning}
                   onClick={() => void publish()}
                 >
-                  {submitting ? '正在提交…' : HAS_BACKEND ? (editGame ? '提交更新' : '提交审核') : '保存演示作品'}
+                  {submitting ? (publishStage || '正在提交…') : HAS_BACKEND ? (editGame ? '提交更新' : '提交审核') : '保存演示作品'}
                 </button>
               )}
             </div>

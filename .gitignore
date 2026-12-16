@@ -19,3 +19,7 @@ supabase/.temp/
 # 本地环境变量（Supabase 配置）
 .env.local
 .env.*.local
+
+# 安装程序桩的编译中间产物（public/installer/stub.bin 是提交的成品）
+packaging/installer-stub/bin/
+packaging/installer-stub/obj/

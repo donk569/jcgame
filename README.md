@@ -21,6 +21,7 @@
 
 ```bash
 npm install
+npm run build:stub # 编译安装程序桩 → public/installer/stub.bin（改过 packaging/installer-stub 才需要重跑）
 npm run dev      # http://127.0.0.1:5173
 npm run build    # 产物在 dist/，同时复制一份到 site/（平台托管用）
 npm run build:gh # 产物 base 为 /jcgame/ 并生成 404.html（GitHub Pages 用）
@@ -106,6 +107,8 @@ public/art/            # 封面 / 截图 / 主视觉
 
 已实现（2026-12-15 现状，细节见 `PROJECT-STATUS.md` 与 `docs/EDGE-CASES.md`）：
 真实账号（邮箱注册 + 滑块验证 + 验证码 + 找回密码 + GitHub OAuth）、作品发布/编辑/追加版本/草稿、私有桶签名下载、
+**上传 ZIP / EXE 自动封装成 Windows 安装程序（选安装路径 + 桌面快捷方式 + 用封面做安装包与快捷方式图标）**、
+**多线程下载加速（6 并发分段，带进度/速度/取消；不支持 CORS 的源自动回退）**、
 网页试玩沙箱、评论回复、举报、审核队列、通知、7 日统计、服务端搜索、构建期快照与本地图片镜像、
 游戏/创作者主页/固定路由预渲染与分享卡片、键盘可达与移动端回归。
 

@@ -11,7 +11,9 @@
     "dev:lan": "vite --host 0.0.0.0",
     "sync:games": "node scripts/sync-games.mjs",
     "build:gh": "tsc -b && vite build --base=/jcgame/ && node scripts/prerender.mjs --gh && node scripts/gh-post.mjs",
-    "smoke:edge": "node scripts/edge-smoke.mjs"
+    "smoke:edge": "node scripts/edge-smoke.mjs",
+    "build:stub": "node scripts/build-stub.mjs",
+    "gen:ico": "node scripts/gen-ico.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
@@ -19,7 +21,8 @@
     "framer-motion": "^11.15.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0"
+    "react-router-dom": "^6.28.0",
+    "resedit": "^3.1.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",

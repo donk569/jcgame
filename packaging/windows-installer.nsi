@@ -47,12 +47,14 @@ SetCompressorDictSize 64
 BrandingText "${APP_NAME} 安装程序"
 
 ; 自定义图标（可选）：/DICON="path\to\app.ico"
-; 同一个 ico 同时用于安装程序本体、卸载程序和向导左上角
+; 用 node scripts/gen-ico.mjs <封面图> packaging\icons\<slug>.ico 可从封面直接生成
+; 同一个 ico 同时用于安装程序本体、卸载程序、向导左上角，并随游戏装进安装目录，供桌面快捷方式/控制面板图标使用
 !ifdef ICON
   Icon "${ICON}"
   UninstallIcon "${ICON}"
   !define MUI_ICON "${ICON}"
   !define MUI_UNICON "${ICON}"
+  !define APP_ICON "$INSTDIR\game-icon.ico"
 !endif
 
 !define MUI_ABORTWARNING
@@ -82,11 +84,23 @@ Section "主程序" SecMain
   File /r "${SRC}\*_Data"
   File /nonfatal /r "${SRC}\MonoBleedingEdge"
 
+  ; 封面图标随游戏一起安装，快捷方式统一指向它
+  !ifdef ICON
+    File "/oname=game-icon.ico" "${ICON}"
+  !endif
+
   ; 快捷方式
-  CreateShortCut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
-  CreateDirectory "$SMPROGRAMS\${APP_NAME}"
-  CreateShortCut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
-  CreateShortCut "$SMPROGRAMS\${APP_NAME}\卸载 ${APP_NAME}.lnk" "$INSTDIR\Uninstall.exe"
+  !ifdef ICON
+    CreateShortCut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "${APP_ICON}" 0
+    CreateDirectory "$SMPROGRAMS\${APP_NAME}"
+    CreateShortCut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "${APP_ICON}" 0
+    CreateShortCut "$SMPROGRAMS\${APP_NAME}\卸载 ${APP_NAME}.lnk" "$INSTDIR\Uninstall.exe" "" "${APP_ICON}" 0
+  !else
+    CreateShortCut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
+    CreateDirectory "$SMPROGRAMS\${APP_NAME}"
+    CreateShortCut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
+    CreateShortCut "$SMPROGRAMS\${APP_NAME}\卸载 ${APP_NAME}.lnk" "$INSTDIR\Uninstall.exe"
+  !endif
 
   ; 卸载程序 + 控制面板条目
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -95,7 +109,11 @@ Section "主程序" SecMain
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "DisplayVersion" "${APP_VERSION}"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "Publisher" "${APP_PUBLISHER}"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "DisplayIcon" "$INSTDIR\${APP_EXE}"
+  !ifdef ICON
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "DisplayIcon" "${APP_ICON}"
+  !else
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "DisplayIcon" "$INSTDIR\${APP_EXE}"
+  !endif
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "UninstallString" "$\"$INSTDIR\Uninstall.exe$\""
   WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "NoModify" 1
   WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "NoRepair" 1
