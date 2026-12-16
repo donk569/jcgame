@@ -280,3 +280,19 @@ cd site && git add -A && git commit -m "deploy: xxx" && git push -f origin gh-pa
 - **验证**：重建后的桩 `AssemblyName.GetAssemblyName` 返回 `JCGameSetup`；用修好的桩 + 用户原 payload/config 重建 `Olympus-TCG-Setup-4.7.2.exe`（50,918,215 B），静默安装到临时目录成功（解压出 `OlympicCards.exe` 109 MB、`OlympicCards.pck`、`game-icon.ico`、快捷方式、卸载项），测完已卸载并清掉临时目录/注册表。
 - **线上数据**：存储对象原路径覆盖为重建后的安装程序，`games.download.bytes` 同步更新为 50,918,215（状态保持 approved，已上架）；后续新提交由新前端生成正常安装程序。
 - 已知：已审核通过的其他作品（`dash-dash` 外链、旧 legacy 包）不受影响。
+
+---
+
+## 十四、安装程序版本同步与备用压缩包清理（2026-12-17 凌晨）
+
+- **《奥林匹斯TCG》重新封装上传**：用当前源码重新编译的安装程序桩（`dotnet build packaging/installer-stub -c Release`，`.text` 与仓库 `public/installer/stub.bin` 同源仅元数据差异）+ 原图标/payload/config 重新合成 `Olympus-TCG-Setup-4.7.2.exe`（50,918,215 B），通过 `AssemblyName.GetAssemblyName` 校验并静默安装验证（解压出 `OlympicCards.exe`、`OlympicCards.pck`、图标与卸载项，测后已清理）。上传到 `game-builds/c081583f.../<新 uuid>-Olympus-TCG-Setup-4.7.2.exe`，`games.download.storagePath/bytes` 指向新对象并删除旧对象；匿名签名 URL 实测 `200`、`Content-Length: 50918215`，作品保持 `approved`。
+- **备用压缩包清理**：删除 `games` 桶中的 `uploads/dimension-leap/Dimensional_Leap_v1.0.0-win64.7z`、`uploads/rooftop-dash/TiantaiDash-v0.9.0-win64.zip`、`uploads/rooftop-dash/TiantaiDash-v1.0.0-win64.zip`（列表已确认清空）；`scripts/games-snapshot.json` 移除两处 `archiveFallback`；`GameDownload.tsx` 与 `DownloadBuild` 类型删除备用压缩包入口/字段。现库内 4 款作品 `download` 均为 wrapped 安装程序且无 `archiveFallback`。
+- **旧作品安装程序核对**：`dash-dash`、`dimension-leap`、`rooftop-dash` 线上安装包的桩 `.text` 哈希与当前 `stub.bin` 一致（`4355109cf635...`），已是当前版本安装 UI，无需重新上传。
+
+---
+
+## 十四、安装程序版本同步与备用压缩包清理（2026-12-17 凌晨）
+
+- **《奥林匹斯TCG》重新封装上传**：用当前源码重新编译的安装程序桩（`dotnet build packaging/installer-stub -c Release`，`.text` 与仓库 `public/installer/stub.bin` 同源仅元数据差异）+ 原图标/payload/config 重新合成 `Olympus-TCG-Setup-4.7.2.exe`（50,918,215 B），通过 `AssemblyName.GetAssemblyName` 校验并静默安装验证（解压出 `OlympicCards.exe`、`OlympicCards.pck`、图标与卸载项，测后已清理）。上传到 `game-builds/c081583f.../<新 uuid>-Olympus-TCG-Setup-4.7.2.exe`，`games.download.storagePath/bytes` 指向新对象并删除旧对象；匿名签名 URL 实测 `200`、`Content-Length: 50918215`，作品保持 `approved`。
+- **备用压缩包清理**：删除 `games` 桶中的 `uploads/dimension-leap/Dimensional_Leap_v1.0.0-win64.7z`、`uploads/rooftop-dash/TiantaiDash-v0.9.0-win64.zip`、`uploads/rooftop-dash/TiantaiDash-v1.0.0-win64.zip`（列表已确认清空）；`scripts/games-snapshot.json` 移除两处 `archiveFallback`；`GameDownload.tsx` 与 `DownloadBuild` 类型删除备用压缩包入口/字段。现库内 4 款作品 `download` 均为 wrapped 安装程序且无 `archiveFallback`。
+- **旧作品安装程序核对**：`dash-dash`、`dimension-leap`、`rooftop-dash` 线上安装包的桩 `.text` 哈希与当前 `stub.bin` 一致（`4355109cf635...`），已是当前版本安装 UI，无需重新上传。

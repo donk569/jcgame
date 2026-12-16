@@ -123,10 +123,6 @@
             "value": "键盘 + 鼠标"
           }
         ],
-        "archiveFallback": {
-          "file": "https://hvnfewrdzvhpazfwducc.supabase.co/storage/v1/object/public/games/uploads/dimension-leap/Dimensional_Leap_v1.0.0-win64.7z",
-          "bytes": 44829721
-        },
         "desktopShortcut": true
       },
       "changelog": [
@@ -220,11 +216,7 @@
             "label": "输入",
             "value": "键盘 + 鼠标"
           }
-        ],
-        "archiveFallback": {
-          "file": "https://hvnfewrdzvhpazfwducc.supabase.co/storage/v1/object/public/games/uploads/rooftop-dash/TiantaiDash-v0.9.0-win64.zip",
-          "bytes": 35519213
-        }
+        ]
       },
       "changelog": [
         {

@@ -26,7 +26,6 @@ export interface DownloadBuild {
   desktopShortcut?: boolean;
   /** 平台封装信息：wrapped=自动生成的安装程序（可选安装位置+桌面快捷方式）；patched=只替换了图标 */
   installer?: { wrapped?: boolean; patched?: boolean; icon?: 'cover'; mainExe?: string };
-  archiveFallback?: { file: string; bytes: number };
   requirements: { label: string; value: string }[];
 }
 

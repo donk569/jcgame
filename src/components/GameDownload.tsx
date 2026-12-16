@@ -30,14 +30,7 @@ export function GameDownload({ game, onDownload }: { game: Game; onDownload: () 
   const isInstaller = extension === 'exe' || extension === 'msi';
   const hasDesktopShortcut = build.desktopShortcut || (game.slug === 'rooftop-dash' && game.version === '0.9.0');
   const wrapped = Boolean(build.installer?.wrapped);
-  // 库里的 download 是 jsonb，字段可能缺（历史数据/手工改库），这里一律当不可信数据处理
-  const archive = isInstaller
-    && typeof build.archiveFallback?.file === 'string'
-    && build.archiveFallback.file.startsWith('https://')
-    ? build.archiveFallback
-    : undefined;
   const isArchive = extension === 'zip' || extension === '7z' || extension === 'tar.gz';
-  const archiveFormat = archive && /\.(zip|7z|tar\.gz)(?:$|[?#])/i.exec(archive.file)?.[1]?.toUpperCase();
   const busy = phase === 'preparing' || phase === 'downloading';
 
   async function download() {
@@ -111,11 +104,6 @@ export function GameDownload({ game, onDownload }: { game: Game; onDownload: () 
             重新下载
           </button>
         )}
-        {archive && !busy && (
-          <a className="btn btn-ghost" href={archive.file} onClick={onDownload}>
-            下载{archiveFormat ? ` ${archiveFormat} ` : ''}压缩包
-          </a>
-        )}
       </div>
 
       {phase === 'downloading' && progress && (
@@ -138,11 +126,6 @@ export function GameDownload({ game, onDownload }: { game: Game; onDownload: () 
         {isInstaller && !wrapped && (hasDesktopShortcut ? ' · 打开安装程序，选择安装位置，安装后从桌面启动' : ' · 下载后运行安装程序')}
         {isArchive && ' · 解压整个文件夹后运行游戏'}
       </p>
-      {archive && (
-        <p className="mt-1 text-[12px] text-muted">
-          若浏览器拦截，可下载备用压缩包（{formatBytes(archive.bytes)}），解压后运行游戏。
-        </p>
-      )}
       {phase === 'handoff' && (
         <p className="mt-2 text-[12px] text-muted" role="status">
           该下载源不支持多线程加速，已交给浏览器直接下载；若没有开始，请点「重新下载」。
