@@ -268,3 +268,15 @@ cd site && git add -A && git commit -m "deploy: xxx" && git push -f origin gh-pa
 - **根因 2（错误提示吞错 + 审核员本机网络）**：审核页 catch 后把所有失败都写成同一句。实测本机 Clash 分组「🐟漏网之鱼」当前节点（🇸🇬新加坡3 | 高速专线-hy2）连 supabase.co 与 gstatic 均超时/握手失败，换成其它节点后正常；且加载队列没超时，网络被墙住时会一直停在「正在读取」。
   - 修复：`fetchReviewQueue` 加 8s 超时（AbortController）；新增 `reviewQueueErrorMessage` 区分无审核权限（42501/PGRST202）与网络连不上，并附原始错误。
 - **验证**：`npx tsc -b`、`npx vite build` 通过。
+
+---
+
+## 十三、安装程序自动封装打不开修复（2026-12-17 凌晨）
+
+**反馈**：作者重传的《奥林匹斯TCG》被审核通过后，下载 `Olympus-TCG-Setup-4.7.2.exe` 运行弹窗「Olympus-TCG-Setup-4.7.2.exe - This application could not be started.」。
+
+- **定位**：下载线上对象核对，PE 尾标与 payload（Godot 导出 ZIP）完整；但用 resedit 注入封面图标后，资源段从 97,504 字节缩到 82,935 字节。`res.outputResource(exe)` 默认 `allowShrink=false`：VirtualSize 变小而 SizeOfRawData 仍是旧的 97,792、后续 `.reloc` 也没随 `allowShrink=false` 后的布局更新，`AssemblyName.GetAssemblyName` 实测报 `BadImageFormatException`（格式不正确的程序）。封面生成的 ico（80,639 B）比桩自带 app.ico（95,217 B）小，所以必现；之前本地测试用的图标比原图标大（走扩容分支）所以没暴露。
+- **修复**（`src/lib/installer.ts`）：`res.outputResource(exe, false, true)` 允许收缩并同步后移后续区段；新增 `assertPeLayout` 自检（PE 头/区段表完整、原始数据不越界、RawSize 与 VirtualSize 差值小于 FileAlignment、虚拟地址不重叠），异常直接报错不上传。
+- **验证**：重建后的桩 `AssemblyName.GetAssemblyName` 返回 `JCGameSetup`；用修好的桩 + 用户原 payload/config 重建 `Olympus-TCG-Setup-4.7.2.exe`（50,918,215 B），静默安装到临时目录成功（解压出 `OlympicCards.exe` 109 MB、`OlympicCards.pck`、`game-icon.ico`、快捷方式、卸载项），测完已卸载并清掉临时目录/注册表。
+- **线上数据**：存储对象原路径覆盖为重建后的安装程序，`games.download.bytes` 同步更新为 50,918,215（状态保持 approved，已上架）；后续新提交由新前端生成正常安装程序。
+- 已知：已审核通过的其他作品（`dash-dash` 外链、旧 legacy 包）不受影响。

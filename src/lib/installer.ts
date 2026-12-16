@@ -97,6 +97,44 @@ export async function inspectBuildFile(file: File): Promise<BuildPlan> {
   return { mode: 'raw', candidates: [], note: '该格式无法自动封装安装流程，会按原文件分发。' };
 }
 
+/**
+ * PE 结构自检。
+ *
+ * resedit 的 outputResource 默认不允许资源段收缩：新图标比原来的小时，
+ * 资源段的 VirtualSize 变小了，但 SizeOfRawData 仍保留旧的大尺寸、后续段也不挪位置，
+ * 这种头信息 Windows 的 .NET 加载器直接拒绝（报「This application could not be started」）。
+ * 这里按正常链接器产出的 PE 不变量兜底检查，宁可报错也不上传打不开的安装程序。
+ */
+function assertPeLayout(bytes: Uint8Array): void {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length < 0x40 || bytes[0] !== 0x4d || bytes[1] !== 0x5a) throw new Error('安装程序模板不是有效的 Windows 可执行文件');
+  const pe = view.getUint32(0x3c, true);
+  if (pe + 24 > bytes.length || view.getUint32(pe, true) !== 0x00004550) throw new Error('安装程序模板不是有效的 PE 文件');
+  const sections = view.getUint16(pe + 6, true);
+  const opt = pe + 24;
+  const optSize = view.getUint16(pe + 20, true);
+  const fileAlign = view.getUint32(opt + 36, true);
+  const sec = opt + optSize;
+  if (sec + sections * 40 > bytes.length) throw new Error('安装程序打包结果异常：区段表不完整');
+  const ranges: Array<[number, number]> = [];
+  for (let i = 0; i < sections; i += 1) {
+    const o = sec + i * 40;
+    const vsize = view.getUint32(o + 8, true);
+    const va = view.getUint32(o + 12, true);
+    const rawSize = view.getUint32(o + 16, true);
+    const rawPtr = view.getUint32(o + 20, true);
+    if (rawSize === 0) continue;
+    if (rawPtr + rawSize > bytes.length) throw new Error('安装程序打包结果异常：区段超出文件范围');
+    // 正常链接器：SizeOfRawData 只会比 VirtualSize 多出不到一个 FileAlignment 的对齐零头
+    if (vsize > 0 && rawSize > vsize && rawSize - vsize >= fileAlign) throw new Error('安装程序打包结果异常：资源区段大小不一致');
+    ranges.push([va, va + vsize]);
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+  for (let i = 1; i < ranges.length; i += 1) {
+    if (ranges[i][0] < ranges[i - 1][1]) throw new Error('安装程序打包结果异常：区段地址重叠');
+  }
+}
+
 /** 用 ico 替换 PE 文件里的图标资源组（安装程序本体图标）。 */
 export function patchPeIcon(exeBytes: Uint8Array, icoBytes: Uint8Array): Uint8Array {
   const exe = NtExecutable.from(exeBytes);
@@ -111,8 +149,12 @@ export function patchPeIcon(exeBytes: Uint8Array, icoBytes: Uint8Array): Uint8Ar
   } else {
     Resource.IconGroupEntry.replaceIconsForResource(res.entries, 32512, 0, icons);
   }
-  res.outputResource(exe);
-  return new Uint8Array(exe.generate());
+  // 第三个参数 allowShrink=true：图标变小时同步收缩 .rsrc 的 RawSize/VirtualSize 并后移后续区段，
+  // 否则 .NET 安装程序桩会变成打不开的坏 PE（见 assertPeLayout 注释）。
+  res.outputResource(exe, false, true);
+  const out = new Uint8Array(exe.generate());
+  assertPeLayout(out);
+  return out;
 }
 
 let stubRequest: Promise<Uint8Array> | null = null;
