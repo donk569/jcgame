@@ -56,7 +56,11 @@ export interface Game {
   download?: DownloadBuild;
   changelog?: { version: string; date: string; notes: string[] }[];
   featured?: boolean;
+  /** 审核状态：只有作者自己的 my_game_works 会带回来，用于编辑后判断要不要重新提交审核 */
+  reviewState?: ReviewState;
 }
+
+export type ReviewState = 'pending' | 'approved' | 'rejected' | 'hidden';
 
 export interface Creator {
   handle: string;

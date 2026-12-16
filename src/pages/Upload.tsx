@@ -14,7 +14,7 @@ import { useToast } from '@/components/Toast';
 import { useAppStore } from '@/store/AppStore';
 import { insertGame, uploadFile } from '@/api/backend';
 import { uploadDesktopBuild } from '@/api/distribution';
-import { fetchMyGames, toStoredAsset, updateMyGame } from '@/api/manage';
+import { fetchMyGames, toStoredAsset, updateMyGame, setMyGameState } from '@/api/manage';
 import { HAS_BACKEND } from '@/api/supabase';
 import { getGameLaunchUrl } from '@/lib/gameLaunch';
 import { installerFileName } from '@/lib/installerName';
@@ -473,7 +473,12 @@ export default function Upload() {
           version: game.version,
           changelog: game.changelog ?? [],
         });
-        setEditGame(game);
+        // update_my_game 只在原状态是 approved 时自动打回 pending；
+        // 被驳回 / 已下架的作品编辑保存后仍是原状态，必须显式重新提交，否则审核队列永远看不到它。
+        if (editGame && (editGame.reviewState === 'rejected' || editGame.reviewState === 'hidden')) {
+          await setMyGameState(slug, 'pending');
+        }
+        setEditGame({ ...game, reviewState: 'pending' });
       } else if (ownerId) await insertGame(game, ownerId);
       else store.addPublished(game);
       if (draftId) store.removeDraft(draftId);

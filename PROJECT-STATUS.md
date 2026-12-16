@@ -254,3 +254,17 @@ cd site && git add -A && git commit -m "deploy: xxx" && git push -f origin gh-pa
 - 浏览器端（真实 Chrome + 本地 dev/生产构建）：ZIP 识别主程序 → 合成安装程序（471 KB 测试包）→ 静默安装到临时目录：文件解压正确、桌面/开始菜单/卸载快捷方式齐全且目标与 `game-icon.ico` 图标路径正确、卸载后目录与快捷方式清理干净；安装程序 PE 图标提取出来与封面一致。
 - 详情页 E2E：`rooftop-dash`（签名 URL）进度条推进、最终 blob 28,035,064 字节与源文件一致；`dash-dash`（GitHub 外链）走回退提示并触发原生下载；生产构建 `/jcgame/` 子路径下同样通过，无 console error。
 - 已知边界：Supabase 免费计划单文件 50 MB，自动封装后超出需改用外部直链（不封装）；GitHub Releases 等不支持 CORS 的外链无法多线程加速。
+
+---
+
+## 十二、审核反馈修复（2026-12-17）
+
+**反馈**：用户已上传游戏，但审核列表看不到，且页面显示「无法加载审核队列，请重试」。
+
+- **线上库核对**（service_role 查 `games`）：库里只有 4 行；没有新的 pending 作品。`olympus-tcg-e6a5f9`（奥林匹斯TCG）在 2026-12-16 被作者通过新版上传流程编辑重传——`download` 已是封装后的 `Olympus-TCG-Setup-4.7.2.exe`（50,933,063 B，installer.wrapped），`updated_at` 变为 12-16，简介也补全了；但 `review_state` 仍是 `rejected`、旧 `review_note` 还在。
+- **根因 1（审核必现的产品缺陷）**：`update_my_game` 只在原状态 `approved` 时自动打回 `pending`；`rejected` / `hidden` 作品从工作台点「编辑后重交」进 `/upload?edit=` 保存后仍是原状态，而 `review_queue` 只查 `pending` 和未处理举报 → 审核列表永远看不到（页面却提示「已提交审核」）。工作台里另一个「直接重新提交」走 `set_my_game_state` 才正常。
+  - 修复：`backend.ts` 的 `rowToGame` 映射 `review_state → Game.reviewState`；`Upload.tsx` 编辑保存后若原状态为 `rejected`/`hidden` 再调用 `setMyGameState(slug, 'pending')`（清空旧备注、回到队列）。
+  - 存量数据：已把 `olympus-tcg-e6a5f9` 置回 `pending`、`review_note = null`、`updated_at = 2026-12-17`，等待审核。
+- **根因 2（错误提示吞错 + 审核员本机网络）**：审核页 catch 后把所有失败都写成同一句。实测本机 Clash 分组「🐟漏网之鱼」当前节点（🇸🇬新加坡3 | 高速专线-hy2）连 supabase.co 与 gstatic 均超时/握手失败，换成其它节点后正常；且加载队列没超时，网络被墙住时会一直停在「正在读取」。
+  - 修复：`fetchReviewQueue` 加 8s 超时（AbortController）；新增 `reviewQueueErrorMessage` 区分无审核权限（42501/PGRST202）与网络连不上，并附原始错误。
+- **验证**：`npx tsc -b`、`npx vite build` 通过。

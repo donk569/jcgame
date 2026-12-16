@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchReviewQueue, setGameReview, useCanModerate, type ReviewItem, type Submission } from '@/api/moderation';
+import { fetchReviewQueue, reviewQueueErrorMessage, setGameReview, useCanModerate, type ReviewItem, type Submission } from '@/api/moderation';
 import { getDesktopDownloadUrl } from '@/api/distribution';
 import { getGameLaunchUrl } from '@/lib/gameLaunch';
 import { imgFallback } from '@/lib/img';
@@ -14,8 +14,8 @@ export default function Moderation() {
     setError('');
     try {
       setQueue(await fetchReviewQueue());
-    } catch {
-      setError('无法加载审核队列，请重试。');
+    } catch (err) {
+      setError(reviewQueueErrorMessage(err));
     }
   }, []);
 

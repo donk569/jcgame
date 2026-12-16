@@ -33,6 +33,7 @@ export interface DbGame {
   changelog: unknown;
   featured: boolean;
   owner: string | null;
+  review_state?: string | null;
 }
 
 const arr = <T,>(v: unknown, fallback: T[] = []): T[] => (Array.isArray(v) ? (v as T[]) : fallback);
@@ -76,6 +77,9 @@ export function rowToGame(r: DbGame): Game {
     download: (r.download as Game['download']) ?? undefined,
     changelog: arr<Game['changelog'] extends (infer T)[] | undefined ? T : never>(r.changelog),
     featured: r.featured ?? false,
+    reviewState: r.review_state === 'pending' || r.review_state === 'approved' || r.review_state === 'rejected' || r.review_state === 'hidden'
+      ? r.review_state
+      : undefined,
   };
 }
 

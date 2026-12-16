@@ -51,11 +51,41 @@ export async function fetchMySubmissions(): Promise<Submission[]> {
   return data;
 }
 
+/** 审核队列单次加载上限；网络被墙住时不会无限停在「正在读取审核队列…」 */
+const REVIEW_QUEUE_TIMEOUT_MS = 8000;
+
 export async function fetchReviewQueue(): Promise<ReviewItem[]> {
   if (!supabase) return [];
-  const { data, error } = await supabase.rpc('review_queue');
-  if (error) throw error;
-  return data;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REVIEW_QUEUE_TIMEOUT_MS);
+  try {
+    const { data, error } = await supabase.rpc('review_queue').abortSignal(controller.signal);
+    if (error) throw error;
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * 审核队列加载失败的分类提示：之前所有失败都吞成「请重试」，
+ * 分不清是网络连不上、session 过期还是数据库函数出问题。
+ */
+export function reviewQueueErrorMessage(error: unknown): string {
+  const raw = error instanceof Error
+    ? error.message
+    : String((error as { message?: string } | null)?.message ?? error ?? '');
+  const code = String((error as { code?: string } | null)?.code ?? '');
+  if (code === '42501' || /moderator required|permission denied/i.test(raw)) {
+    return '当前账号没有审核权限：请确认审核员标记已生效，退出后重新登录再试。';
+  }
+  if (code === 'PGRST202' || code === '42883' || /could not find the function|schema cache/i.test(raw)) {
+    return '审核接口还没就绪：请管理员确认已执行 supabase/moderation.sql。';
+  }
+  if (/Failed to fetch|fetch failed|NetworkError|network|timeout|aborted|Load failed/i.test(raw)) {
+    return '连不上服务器，审核队列没加载出来：请检查网络（国内需代理访问 Supabase）后点「刷新队列」重试。';
+  }
+  return `无法加载审核队列，请重试。${raw ? `（${raw}）` : ''}`;
 }
 
 export async function setGameReview(slug: string, status: Submission['status'], note: string) {
