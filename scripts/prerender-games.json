@@ -1,5 +1,55 @@
 [
   {
+    "slug": "nocturne-c6e84d",
+    "title": "NOCTURNE",
+    "titleCn": "夜隙",
+    "tagline": "在漫长的夜晚里，你唯一想做的事情就是睡个好觉。可你的猫，似乎并不打算让你如愿。",
+    "cover": "mirror/nocturne-c6e84d/cover.jpg",
+    "keyart": "mirror/nocturne-c6e84d/keyart.jpg",
+    "studioHandle": "2732376339",
+    "studioName": "donk"
+  },
+  {
+    "slug": "singularity-dc6ff2",
+    "title": "SINGULARITY",
+    "titleCn": "奇点",
+    "tagline": "从一间出租屋、一台旧电脑开始，训练模型、发布产品、对抗 AI 巨头，把个人工作室做成文明级智能体。",
+    "cover": "mirror/singularity-dc6ff2/cover.jpg",
+    "keyart": "mirror/singularity-dc6ff2/keyart.jpg",
+    "studioHandle": "2732376339",
+    "studioName": "donk"
+  },
+  {
+    "slug": "singularity-v1-46a753",
+    "title": "SINGULARITY V1",
+    "titleCn": "奇点：毕业季",
+    "tagline": "投了 47 份简历，没有一封回信。今晚，从一台旧电脑开始，训练模型、上线 AI 产品，把出租屋做成文明级智能体。",
+    "cover": "mirror/singularity-v1-46a753/cover.jpg",
+    "keyart": "mirror/singularity-v1-46a753/keyart.jpg",
+    "studioHandle": "2732376339",
+    "studioName": "donk"
+  },
+  {
+    "slug": "eat-eat-c4c15a",
+    "title": "Eat!Eat",
+    "titleCn": "Eat!Eat",
+    "tagline": "《Eat!Eat》是一款 2–4 人在线、节奏明快的第三人称 3D 吞噬竞技游戏。化身独眼小怪空降热带小岛，从苹果、甜甜圈到整棵大树、整座遗迹，所见之物皆可入口；吃得越多长得越大，",
+    "cover": "mirror/eat-eat-c4c15a/cover.png",
+    "keyart": "mirror/eat-eat-c4c15a/keyart.png",
+    "studioHandle": "2732376339",
+    "studioName": "donk"
+  },
+  {
+    "slug": "olympus-tcg-e6a5f9",
+    "title": "Olympus TCG",
+    "titleCn": "奥林匹斯TCG",
+    "tagline": "单机希腊神话题材卡牌 Roguelike，鼠标点击出牌、消耗费用召唤随从与施放技能，回合制闯关挑战 8 位神话 Boss，单局一轮完整构筑对战。",
+    "cover": "mirror/olympus-tcg-e6a5f9/cover.png",
+    "keyart": "mirror/olympus-tcg-e6a5f9/keyart.png",
+    "studioHandle": "SuotomeAi",
+    "studioName": "SuotomeAi"
+  },
+  {
     "slug": "dash-dash",
     "title": "Dash!Dash",
     "titleCn": "Dash!Dash",
@@ -10,16 +60,6 @@
     "studioName": "donk"
   },
   {
-    "slug": "dimension-leap",
-    "title": "Dimensional Leap",
-    "titleCn": "维度转换者",
-    "tagline": "等距视角的空间解谜，换一个视角，路就通了。",
-    "cover": "covers/dimension-leap.webp",
-    "keyart": null,
-    "studioHandle": "jc",
-    "studioName": "Leap Studio"
-  },
-  {
     "slug": "rooftop-dash",
     "title": "Rooftop Dash",
     "titleCn": "天台疾行",
@@ -28,5 +68,15 @@
     "keyart": "keyart/rooftop-dash-keyart.webp",
     "studioHandle": "jc",
     "studioName": "jc"
+  },
+  {
+    "slug": "dimension-leap",
+    "title": "Dimensional Leap",
+    "titleCn": "维度转换者",
+    "tagline": "等距视角的空间解谜，换一个视角，路就通了。",
+    "cover": "covers/dimension-leap.webp",
+    "keyart": null,
+    "studioHandle": "jc",
+    "studioName": "Leap Studio"
   }
 ]

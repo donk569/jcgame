@@ -1,6 +1,351 @@
 {
-  "generatedAt": "2026-12-15T09:47:32.508Z",
+  "generatedAt": "2026-12-27T07:19:13.585Z",
   "games": [
+    {
+      "slug": "nocturne-c6e84d",
+      "title": "NOCTURNE",
+      "title_cn": "夜隙",
+      "tagline": "在漫长的夜晚里，你唯一想做的事情就是睡个好觉。可你的猫，似乎并不打算让你如愿。",
+      "description": [
+        "《夜隙 NOCTURNE》是一款第一人称 3D 心理恐怖与夜间生存模拟游戏。你是独居的上班族，加班到深夜才回到家，只想睡个好觉——可你的猫正站在床尾，盯着你。",
+        "喂粮、添水、开罐头、逗猫、铲猫砂，留意它的饱食、水分、心情与清醒。手电筒扫过老屋的角落，镜子和房门偶尔透着不对劲；每次闭眼，都可能跌回某段记忆。",
+        "它到底是半夜吵醒你的麻烦，还是这间屋子里唯一还清醒的东西？在 22:00 到 06:00 之间，把夜晚熬过去。"
+      ],
+      "studio": {
+        "name": "donk",
+        "handle": "2732376339"
+      },
+      "engine": "Unity",
+      "engine_version": "",
+      "categories": [
+        "恐怖",
+        "模拟",
+        "叙事"
+      ],
+      "tags": [
+        "第一人称",
+        "心理恐怖",
+        "养猫",
+        "夜间",
+        "剧情",
+        "单人"
+      ],
+      "run_mode": "download",
+      "platforms": [
+        "Windows"
+      ],
+      "version": "1.0.0",
+      "updated_at": "2026-12-27",
+      "released_at": "2026-12-27",
+      "plays": 0,
+      "likes": 0,
+      "price": "free",
+      "cover": "mirror/nocturne-c6e84d/cover.jpg",
+      "keyart": "mirror/nocturne-c6e84d/keyart.jpg",
+      "shots": [
+        "mirror/nocturne-c6e84d/shot-1.jpg",
+        "mirror/nocturne-c6e84d/shot-2.jpg",
+        "mirror/nocturne-c6e84d/shot-3.jpg",
+        "mirror/nocturne-c6e84d/shot-4.jpg"
+      ],
+      "web_build": null,
+      "download": {
+        "arch": "",
+        "file": "https://github.com/donk569/jcgame/releases/download/nocturne-v1.0.0-win/NOCTURNE-Setup-1.0.0.exe",
+        "bytes": 165396692,
+        "fileName": "NOCTURNE-Setup-1.0.0.exe",
+        "platform": "Windows",
+        "installer": {
+          "icon": "cover",
+          "mainExe": "NOCTURNE.exe",
+          "wrapped": true
+        },
+        "requirements": [],
+        "desktopShortcut": true
+      },
+      "changelog": [
+        {
+          "date": "2026-12-27",
+          "notes": [
+            "首个公开版本：第一人称夜间养猫与心理恐怖生存体验。"
+          ],
+          "version": "1.0.0"
+        }
+      ],
+      "featured": false,
+      "owner": "5c69f1cf-b545-424c-b72d-9b39fed2a496",
+      "review_state": "approved",
+      "review_note": null
+    },
+    {
+      "slug": "singularity-dc6ff2",
+      "title": "SINGULARITY",
+      "title_cn": "奇点",
+      "tagline": "从一间出租屋、一台旧电脑开始，训练模型、发布产品、对抗 AI 巨头，把个人工作室做成文明级智能体。",
+      "description": [
+        "从一间出租屋、一台旧电脑开始，训练模型、发布产品、对抗 AI 巨头，把个人工作室做成文明级智能体。"
+      ],
+      "studio": {
+        "name": "donk",
+        "handle": "2732376339"
+      },
+      "engine": "React + Three.js",
+      "engine_version": "",
+      "categories": [
+        "模拟",
+        "策略"
+      ],
+      "tags": [
+        "3D",
+        "增量经营",
+        "放置",
+        "AI",
+        "科幻",
+        "网页游戏",
+        "WebGL",
+        "模拟经营"
+      ],
+      "run_mode": "web",
+      "platforms": [
+        "Web"
+      ],
+      "version": "1.0.0",
+      "updated_at": "2026-12-19",
+      "released_at": "2026-12-19",
+      "plays": 2,
+      "likes": 0,
+      "price": "free",
+      "cover": "mirror/singularity-dc6ff2/cover.jpg",
+      "keyart": "mirror/singularity-dc6ff2/keyart.jpg",
+      "shots": [
+        "mirror/singularity-dc6ff2/shot-1.jpg",
+        "mirror/singularity-dc6ff2/shot-2.jpg",
+        "mirror/singularity-dc6ff2/shot-3.jpg",
+        "mirror/singularity-dc6ff2/shot-4.jpg",
+        "mirror/singularity-dc6ff2/shot-5.jpg"
+      ],
+      "web_build": {
+        "host": "singularity-game-57174.app.workbuddy.host",
+        "bytes": 0,
+        "entry": "/",
+        "launchUrl": "https://singularity-game-57174.app.workbuddy.host/?sharecode=WV753NRZ3E",
+        "engineVersion": ""
+      },
+      "download": null,
+      "changelog": [
+        {
+          "date": "2026-12-19",
+          "notes": [
+            "首个公开版本：五个时代、13 代模型研发、25 项科技、6 条产品线，从出租屋一路做到奇点文明。"
+          ],
+          "version": "1.0.0"
+        }
+      ],
+      "featured": false,
+      "owner": "5c69f1cf-b545-424c-b72d-9b39fed2a496",
+      "review_state": "approved",
+      "review_note": null
+    },
+    {
+      "slug": "singularity-v1-46a753",
+      "title": "SINGULARITY V1",
+      "title_cn": "奇点：毕业季",
+      "tagline": "投了 47 份简历，没有一封回信。今晚，从一台旧电脑开始，训练模型、上线 AI 产品，把出租屋做成文明级智能体。",
+      "description": [
+        "投了 47 份简历，没有一封回信。今晚，从一台旧电脑开始，训练模型、上线 AI 产品，把出租屋做成文明级智能体。"
+      ],
+      "studio": {
+        "name": "donk",
+        "handle": "2732376339"
+      },
+      "engine": "Three.js",
+      "engine_version": "",
+      "categories": [
+        "模拟",
+        "策略"
+      ],
+      "tags": [
+        "3D",
+        "增量经营",
+        "AI",
+        "科幻",
+        "网页游戏",
+        "WebGL",
+        "模拟经营",
+        "放置"
+      ],
+      "run_mode": "web",
+      "platforms": [
+        "Web"
+      ],
+      "version": "1.0.0",
+      "updated_at": "2026-12-19",
+      "released_at": "2026-12-19",
+      "plays": 4,
+      "likes": 0,
+      "price": "free",
+      "cover": "mirror/singularity-v1-46a753/cover.jpg",
+      "keyart": "mirror/singularity-v1-46a753/keyart.jpg",
+      "shots": [
+        "mirror/singularity-v1-46a753/shot-1.jpg",
+        "mirror/singularity-v1-46a753/shot-2.jpg",
+        "mirror/singularity-v1-46a753/shot-3.jpg",
+        "mirror/singularity-v1-46a753/shot-4.jpg",
+        "mirror/singularity-v1-46a753/shot-5.jpg"
+      ],
+      "web_build": {
+        "host": "singularity-v1.app.workbuddy.host",
+        "bytes": 0,
+        "entry": "/",
+        "launchUrl": "https://singularity-v1.app.workbuddy.host/?sharecode=DNNIWNDDU3",
+        "engineVersion": ""
+      },
+      "download": null,
+      "changelog": [
+        {
+          "date": "2026-12-19",
+          "notes": [
+            "v1.0 公开首发：五个时代、六维模型、25 项研究、6 款产品、3 家竞争者，含社会抉择、自动化、离线结算与本地备份。"
+          ],
+          "version": "1.0.0"
+        }
+      ],
+      "featured": false,
+      "owner": "5c69f1cf-b545-424c-b72d-9b39fed2a496",
+      "review_state": "approved",
+      "review_note": null
+    },
+    {
+      "slug": "eat-eat-c4c15a",
+      "title": "Eat!Eat",
+      "title_cn": "Eat!Eat",
+      "tagline": "《Eat!Eat》是一款 2–4 人在线、节奏明快的第三人称 3D 吞噬竞技游戏。化身独眼小怪空降热带小岛，从苹果、甜甜圈到整棵大树、整座遗迹，所见之物皆可入口；吃得越多长得越大，",
+      "description": [
+        "《Eat!Eat》是一款 2–4 人在线、节奏明快的第三人称 3D 吞噬竞技游戏。化身独眼小怪空降热带小岛，从苹果、甜甜圈到整棵大树、整座遗迹，所见之物皆可入口；吃得越多长得越大，"
+      ],
+      "studio": {
+        "name": "donk",
+        "handle": "2732376339"
+      },
+      "engine": "Unity",
+      "engine_version": "",
+      "categories": [
+        "派对"
+      ],
+      "tags": [
+        "联机",
+        "竞赛"
+      ],
+      "run_mode": "download",
+      "platforms": [
+        "Windows"
+      ],
+      "version": "0.1.0",
+      "updated_at": "2026-12-16",
+      "released_at": "2026-12-16",
+      "plays": 0,
+      "likes": 0,
+      "price": "free",
+      "cover": "mirror/eat-eat-c4c15a/cover.png",
+      "keyart": "mirror/eat-eat-c4c15a/keyart.png",
+      "shots": [
+        "mirror/eat-eat-c4c15a/shot-1.png",
+        "mirror/eat-eat-c4c15a/shot-2.png",
+        "mirror/eat-eat-c4c15a/shot-3.png",
+        "mirror/eat-eat-c4c15a/shot-4.png"
+      ],
+      "web_build": null,
+      "download": {
+        "arch": "",
+        "file": "https://github.com/donk569/eat-eat/releases/download/v1.0.0/Eat.Eat-Setup-0.1.0.exe",
+        "bytes": 0,
+        "fileName": "Eat.Eat-Setup-0.1.0.exe",
+        "platform": "Windows",
+        "requirements": [],
+        "desktopShortcut": true
+      },
+      "changelog": [],
+      "featured": false,
+      "owner": "5c69f1cf-b545-424c-b72d-9b39fed2a496",
+      "review_state": "approved",
+      "review_note": null
+    },
+    {
+      "slug": "olympus-tcg-e6a5f9",
+      "title": "Olympus TCG",
+      "title_cn": "奥林匹斯TCG",
+      "tagline": "单机希腊神话题材卡牌 Roguelike，鼠标点击出牌、消耗费用召唤随从与施放技能，回合制闯关挑战 8 位神话 Boss，单局一轮完整构筑对战。",
+      "description": [
+        "单机希腊神话题材卡牌 Roguelike，鼠标点击出牌、消耗费用召唤随从与施放技能，回合制闯关挑战 8 位神话 Boss，单局一轮完整构筑对战。"
+      ],
+      "studio": {
+        "name": "SuotomeAi",
+        "handle": "SuotomeAi"
+      },
+      "engine": "Godot",
+      "engine_version": "4.7.2",
+      "categories": [
+        "策略"
+      ],
+      "tags": [
+        "卡牌",
+        "策略",
+        "冒险"
+      ],
+      "run_mode": "download",
+      "platforms": [
+        "Windows"
+      ],
+      "version": "4.7.2",
+      "updated_at": "2026-12-17",
+      "released_at": "2026-12-11",
+      "plays": 0,
+      "likes": 0,
+      "price": "free",
+      "cover": "mirror/olympus-tcg-e6a5f9/cover.png",
+      "keyart": "mirror/olympus-tcg-e6a5f9/keyart.png",
+      "shots": [
+        "mirror/olympus-tcg-e6a5f9/shot-1.png",
+        "mirror/olympus-tcg-e6a5f9/shot-2.png",
+        "mirror/olympus-tcg-e6a5f9/shot-3.png"
+      ],
+      "web_build": null,
+      "download": {
+        "arch": "",
+        "file": "",
+        "bytes": 50918215,
+        "fileName": "Olympus-TCG-Setup-4.7.2.exe",
+        "platform": "Windows",
+        "installer": {
+          "icon": "cover",
+          "mainExe": "OlympicCards.exe",
+          "wrapped": true
+        },
+        "storagePath": "c081583f-5cbf-413b-a533-d7111d064e96/6b95a151-b84e-4012-b3be-2346bda02f65-Olympus-TCG-Setup-4.7.2.exe",
+        "requirements": [],
+        "desktopShortcut": true
+      },
+      "changelog": [
+        {
+          "date": "2026-12-16",
+          "notes": [
+            "第一版，只有一个职业"
+          ],
+          "version": "4.7.2"
+        },
+        {
+          "date": "2026-12-11",
+          "notes": [
+            "第一版，上架来玩玩"
+          ],
+          "version": "4.7.2"
+        }
+      ],
+      "featured": false,
+      "owner": "c081583f-5cbf-413b-a533-d7111d064e96",
+      "review_state": "approved",
+      "review_note": null
+    },
     {
       "slug": "dash-dash",
       "title": "Dash!Dash",
@@ -40,102 +385,21 @@
       "web_build": null,
       "download": {
         "arch": "",
-        "file": "https://github.com/donk569/jcgame/releases/download/dash-v1.0.0-win/DashDash-Setup-1.0.0.exe",
-        "bytes": 0,
-        "fileName": "DashDash-Setup-1.0.0.exe",
+        "file": "https://github.com/donk569/jcgame/releases/download/dash-v0.1.0-win/Dash-Dash-Setup-0.1.0.exe",
+        "bytes": 75503812,
+        "fileName": "Dash-Dash-Setup-0.1.0.exe",
         "platform": "Windows",
+        "installer": {
+          "icon": "cover",
+          "mainExe": "Dash!Dash.exe",
+          "wrapped": true
+        },
         "requirements": [],
         "desktopShortcut": true
       },
       "changelog": [],
       "featured": false,
       "owner": "5c69f1cf-b545-424c-b72d-9b39fed2a496",
-      "review_state": "approved",
-      "review_note": null
-    },
-    {
-      "slug": "dimension-leap",
-      "title": "Dimensional Leap",
-      "title_cn": "维度转换者",
-      "tagline": "等距视角的空间解谜，换一个视角，路就通了。",
-      "description": [
-        "等距视角的 3D 解谜。画面里的立方体看着是立方体，换个角度看却是一整面墙——你要做的就是在这些视角之间切换，把断开的路径接起来。",
-        "解压后运行 Dimensional Leap.exe 启动。"
-      ],
-      "studio": {
-        "name": "Leap Studio",
-        "handle": "jc"
-      },
-      "engine": "Unity",
-      "engine_version": "2022.3.62f3c1",
-      "categories": [
-        "解谜"
-      ],
-      "tags": [
-        "等距视角",
-        "3D",
-        "解谜",
-        "单机"
-      ],
-      "run_mode": "download",
-      "platforms": [
-        "Windows"
-      ],
-      "version": "1.0.0",
-      "updated_at": "2026-11-18",
-      "released_at": "2026-11-18",
-      "plays": 0,
-      "likes": 0,
-      "price": "free",
-      "cover": "covers/dimension-leap.webp",
-      "keyart": null,
-      "shots": [
-        "shots/dimension-menu.webp",
-        "shots/dimension-1.webp",
-        "shots/dimension-2.webp",
-        "shots/dimension-3.webp",
-        "shots/dimension-4.webp"
-      ],
-      "web_build": null,
-      "download": {
-        "arch": "x64",
-        "file": "",
-        "bytes": 48192345,
-        "sha256": "8ff283934dfe3d4e4b2016b544d4567f8336bf6ae31610b76b0c3fa74801b292",
-        "fileName": "DimensionLeap-v1.0.0-win64-Setup.exe",
-        "platform": "Windows",
-        "storagePath": "legacy/dimension-leap/1.0.0/8ff283934dfe/DimensionLeap-v1.0.0-win64-Setup.exe",
-        "requirements": [
-          {
-            "label": "系统",
-            "value": "Windows 10 / 11 64-bit"
-          },
-          {
-            "label": "显卡",
-            "value": "支持 DirectX 11"
-          },
-          {
-            "label": "分辨率",
-            "value": "1920×1080"
-          },
-          {
-            "label": "输入",
-            "value": "键盘 + 鼠标"
-          }
-        ],
-        "desktopShortcut": true
-      },
-      "changelog": [
-        {
-          "date": "2026-11-18",
-          "notes": [
-            "首个公开版本"
-          ],
-          "version": "1.0.0"
-        }
-      ],
-      "featured": false,
-      "owner": null,
       "review_state": "approved",
       "review_note": null
     },
@@ -184,13 +448,17 @@
       ],
       "web_build": null,
       "download": {
-        "arch": "x64",
+        "arch": "",
         "file": "",
-        "bytes": 28035064,
-        "sha256": "794f94f7df1077dfd623ebd6dfa9f58182815e6267d0890b49c863431cc26461",
-        "fileName": "TiantaiDash-v0.9.0-win64-Setup.exe",
+        "bytes": 35980425,
+        "fileName": "Rooftop-Dash-Setup-0.9.0.exe",
         "platform": "Windows",
-        "storagePath": "legacy/rooftop-dash/0.9.0/794f94f7df10/TiantaiDash-v0.9.0-win64-Setup.exe",
+        "installer": {
+          "icon": "cover",
+          "mainExe": "Tiantai Dash.exe",
+          "wrapped": true
+        },
+        "storagePath": "legacy/rooftop-dash/0.9.0/wrapped/Rooftop-Dash-Setup-0.9.0.exe",
         "requirements": [
           {
             "label": "系统",
@@ -216,7 +484,8 @@
             "label": "输入",
             "value": "键盘 + 鼠标"
           }
-        ]
+        ],
+        "desktopShortcut": true
       },
       "changelog": [
         {
@@ -227,6 +496,95 @@
           ],
           "version": "0.9.0"
         },
+        {
+          "date": "2026-11-18",
+          "notes": [
+            "首个公开版本"
+          ],
+          "version": "1.0.0"
+        }
+      ],
+      "featured": false,
+      "owner": null,
+      "review_state": "approved",
+      "review_note": null
+    },
+    {
+      "slug": "dimension-leap",
+      "title": "Dimensional Leap",
+      "title_cn": "维度转换者",
+      "tagline": "等距视角的空间解谜，换一个视角，路就通了。",
+      "description": [
+        "等距视角的 3D 解谜。画面里的立方体看着是立方体，换个角度看却是一整面墙——你要做的就是在这些视角之间切换，把断开的路径接起来。",
+        "解压后运行 Dimensional Leap.exe 启动。"
+      ],
+      "studio": {
+        "name": "Leap Studio",
+        "handle": "jc"
+      },
+      "engine": "Unity",
+      "engine_version": "2022.3.62f3c1",
+      "categories": [
+        "解谜"
+      ],
+      "tags": [
+        "等距视角",
+        "3D",
+        "解谜",
+        "单机"
+      ],
+      "run_mode": "download",
+      "platforms": [
+        "Windows"
+      ],
+      "version": "1.0.0",
+      "updated_at": "2026-11-18",
+      "released_at": "2026-11-18",
+      "plays": 0,
+      "likes": 0,
+      "price": "free",
+      "cover": "covers/dimension-leap.webp",
+      "keyart": null,
+      "shots": [
+        "shots/dimension-menu.webp",
+        "shots/dimension-1.webp",
+        "shots/dimension-2.webp",
+        "shots/dimension-3.webp",
+        "shots/dimension-4.webp"
+      ],
+      "web_build": null,
+      "download": {
+        "arch": "",
+        "file": "https://github.com/donk569/jcgame/releases/download/dimension-v1.0.0-win/Dimensional-Leap-Setup-1.0.0.exe",
+        "bytes": 60794219,
+        "fileName": "Dimensional-Leap-Setup-1.0.0.exe",
+        "platform": "Windows",
+        "installer": {
+          "icon": "cover",
+          "mainExe": "Dimensional Leap.exe",
+          "wrapped": true
+        },
+        "requirements": [
+          {
+            "label": "系统",
+            "value": "Windows 10 / 11 64-bit"
+          },
+          {
+            "label": "显卡",
+            "value": "支持 DirectX 11"
+          },
+          {
+            "label": "分辨率",
+            "value": "1920×1080"
+          },
+          {
+            "label": "输入",
+            "value": "键盘 + 鼠标"
+          }
+        ],
+        "desktopShortcut": true
+      },
+      "changelog": [
         {
           "date": "2026-11-18",
           "notes": [
