@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T07:19:13.585Z",
+  "generatedAt": "2026-12-30T15:58:01.227Z",
   "games": [
     {
       "slug": "nocturne-c6e84d",
@@ -34,8 +34,8 @@
       "platforms": [
         "Windows"
       ],
-      "version": "1.0.0",
-      "updated_at": "2026-12-27",
+      "version": "1.0.1",
+      "updated_at": "2026-12-30",
       "released_at": "2026-12-27",
       "plays": 0,
       "likes": 0,
@@ -51,9 +51,9 @@
       "web_build": null,
       "download": {
         "arch": "",
-        "file": "https://github.com/donk569/jcgame/releases/download/nocturne-v1.0.0-win/NOCTURNE-Setup-1.0.0.exe",
-        "bytes": 165396692,
-        "fileName": "NOCTURNE-Setup-1.0.0.exe",
+        "file": "https://github.com/donk569/jcgame/releases/download/nocturne-v1.0.1-win/NOCTURNE-Setup-1.0.1.exe",
+        "bytes": 165411073,
+        "fileName": "NOCTURNE-Setup-1.0.1.exe",
         "platform": "Windows",
         "installer": {
           "icon": "cover",
@@ -64,6 +64,13 @@
         "desktopShortcut": true
       },
       "changelog": [
+        {
+          "date": "2026-12-30",
+          "notes": [
+            "替换为最新构建包：重新打包并更新 Windows 安装程序，安装位置选择与封面快捷方式不变。"
+          ],
+          "version": "1.0.1"
+        },
         {
           "date": "2026-12-27",
           "notes": [
